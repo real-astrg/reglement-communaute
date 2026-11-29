@@ -2,18 +2,7 @@
 let articleCache = [];
 
 function dateLabel(value){return new Date(value).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})}
-function renderAdminTools(){$("admin-poll-form").classList.toggle("hidden",!isAdmin());loadMembers()}
-
-async function loadMembers(){
-  const box=$("admin-members");
-  if(!sb||!isAdmin()){box.classList.add("hidden");$("members-list").innerHTML="";return}
-  box.classList.remove("hidden");
-  const {data,error}=await sb.from("profiles").select("id,nickname,role,created_at").order("created_at",{ascending:false});
-  if(error){$("members-list").innerHTML=`<p class="error">${esc(error.message)}</p>`;return}
-  const rows=data||[];
-  $("members-count").textContent=`${rows.length} profil(s)`;
-  $("members-list").innerHTML=rows.map(m=>`<div class="member-row"><span class="member-name">${esc(m.nickname)}${m.role==="admin"?' <span class="role-tag">Admin</span>':""}</span><span class="member-date">${new Date(m.created_at).toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"})}</span></div>`).join("")||'<p class="muted">Aucun membre.</p>';
-}
+function renderAdminTools(){$("admin-poll-form").classList.toggle("hidden",!isAdmin())}
 
 async function loadArticles(){
   if(!sb){$("articles").innerHTML='<div class="panel"><strong>Configuration nécessaire</strong><p class="muted">Suivez le guide README pour connecter Supabase. Les articles apparaîtront ici ensuite.</p></div>';return}
