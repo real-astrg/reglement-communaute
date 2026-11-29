@@ -89,6 +89,35 @@ const DIALOGS_HTML = `
 document.body.insertAdjacentHTML("afterbegin", HEADER_HTML);
 document.body.insertAdjacentHTML("beforeend", DIALOGS_HTML);
 
+/* ---- Animation du logo : le nom s'écrit lettre par lettre, une seule fois par visite ---- */
+const LOGO_TEXT = "BRAIN NOT FOUND";
+function animateLogo(){
+  const brand=document.querySelector(".brand");
+  const name=document.querySelector(".brand-name");
+  if(!brand||!name||!name.firstChild||name.firstChild.nodeType!==3)return;
+  const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let alreadyPlayed=false;
+  try{alreadyPlayed=sessionStorage.getItem("bnf-logo-played")==="1"}catch(_){}
+  if(reduceMotion||alreadyPlayed)return;
+  try{sessionStorage.setItem("bnf-logo-played","1")}catch(_){}
+  const textNode=name.firstChild;
+  name.style.minWidth=name.offsetWidth+"px";
+  textNode.data="";
+  brand.classList.add("typing");
+  let shown=0;
+  const timer=setInterval(()=>{
+    shown++;
+    textNode.data=LOGO_TEXT.slice(0,shown);
+    if(shown>=LOGO_TEXT.length){
+      clearInterval(timer);
+      textNode.data=LOGO_TEXT;
+      name.style.minWidth="";
+      brand.classList.remove("typing");
+    }
+  },80);
+}
+animateLogo();
+
 /* ---- Session ---- */
 function updateHeader(){
   $("session-label").textContent=currentProfile?.nickname ? `${currentProfile.nickname}${isAdmin()?" · Admin":""}` : "Visiteur";
