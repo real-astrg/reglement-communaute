@@ -1,1 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <meta name="robots" content="noindex">
+  <title>Administration · Brain Not Found</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <a class="back-link" href="index.html">← Retour à l'accueil</a>
+
+    <section class="hero">
+      <div class="eyebrow">ADMINISTRATION</div>
+      <h1>Panel d'administration</h1>
+      <p>Vue d'ensemble de la communauté. Réservé aux administrateurs.</p>
+    </section>
+
+    <div id="admin-gate" class="panel">
+      <p id="admin-gate-text" class="muted">Chargement…</p>
+    </div>
+
+    <div id="admin-app" class="hidden">
+      <div class="tabs">
+        <button id="tab-stats" class="tab active" type="button">Statistiques</button>
+        <button id="tab-members" class="tab" type="button">Membres</button>
+        <button id="refresh" class="text-button" type="button">Actualiser</button>
+      </div>
+      <p id="stats-error" class="error" role="alert"></p>
+
+      <section id="panel-stats">
+        <div id="stat-cards" class="stat-grid"></div>
+        <div class="panel">
+          <h2>Commentaires par article</h2>
+          <div id="stat-articles"></div>
+        </div>
+      </section>
+
+      <section id="panel-members" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Membres</h2></div><span id="members-count" class="lock-label"></span></div>
+        <input id="member-search" class="search-input" type="search" placeholder="Rechercher un pseudonyme…" autocomplete="off">
+        <div id="members-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
 
