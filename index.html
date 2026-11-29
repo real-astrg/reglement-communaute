@@ -26,9 +26,19 @@
         <p>Les règles de la communauté, article par article, avec commentaires et votes.</p>
         <span class="module-tag">DISPONIBLE</span>
       </a>
+      <a id="admin-card" class="module-card hidden" href="admin.html">
+        <div class="module-icon">A</div>
+        <h2>Administration</h2>
+        <p>Statistiques et gestion de la communauté. Réservé aux administrateurs.</p>
+        <span class="module-tag">ADMIN</span>
+      </a>
     </div>
   </main>
 
   <script src="common.js"></script>
+  <script>
+    window.pageRefresh=()=>{$("admin-card").classList.toggle("hidden",!isAdmin())};
+    sessionReady.then(()=>window.pageRefresh());
+  </script>
 </body>
 </html>
