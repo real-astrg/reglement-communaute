@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17243a">
   <meta name="robots" content="noindex">
   <title>Administration · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -43,12 +43,15 @@
         <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Membres</h2></div><span id="members-count" class="lock-label"></span></div>
         <input id="member-search" class="search-input" type="search" placeholder="Rechercher un pseudonyme…" autocomplete="off">
         <div id="members-list"></div>
+        <div class="maintenance">
+          <button id="purge-sessions" class="text-button" type="button">Nettoyer les sessions anonymes vides</button>
+          <p class="muted">Supprime les sessions sans profil vieilles de plus d'un jour. Aucun membre n'est touché.</p>
+        </div>
       </section>
     </div>
   </main>
 
-  <script src="common.js"></script>
-  <script src="admin.js"></script>
+  <script src="common.js?v=3"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>
-
