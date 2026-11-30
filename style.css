@@ -29,3 +29,7 @@ a.module-card:hover{transform:translateY(-2px);border-color:#c5d3e4}
 .cursor{animation:cursor-blink 1.1s steps(1) infinite}
 .brand.typing .cursor{animation:none;opacity:1}
 @media (prefers-reduced-motion:reduce){.cursor{animation:none}}
+.verified-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:20px;background:#e6f4ee;color:var(--green);font-size:10px;font-weight:800}
+.member-card{border-bottom:1px solid var(--line);padding-bottom:8px}.member-card .member-row{border-bottom:0;padding-bottom:3px}
+.member-actions{display:flex;flex-wrap:wrap;gap:6px 14px}.member-actions .text-button{font-size:12px}.text-button.danger{color:#b42318}
+.maintenance{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
