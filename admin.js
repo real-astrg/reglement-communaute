@@ -1,10 +1,10 @@
-/* Brain Not Found : panel d'administration (étape B : statistiques et gestion des membres).
+/* Brain Not Found : panel d'administration (statistiques, gestion des membres, bloc-notes).
    Les données et les actions ne sont permises qu'à un administrateur : c'est le serveur qui l'impose.
    Note : une requête renvoie au plus 1000 lignes ; c'est largement suffisant pour une petite communauté. */
 let adminData = null;
 
 function showTab(name){
-  ["stats","members"].forEach(t=>{
+  ["stats","members","notes"].forEach(t=>{
     $("panel-"+t).classList.toggle("hidden",t!==name);
     $("tab-"+t).classList.toggle("active",t===name);
   });
@@ -32,6 +32,7 @@ async function loadAdminData(){
   };
   renderStats();
   renderMembers();
+  await loadNotes();
 }
 
 function renderStats(){
@@ -160,8 +161,152 @@ $("purge-sessions").addEventListener("click",async()=>{
   toast(`${data} session(s) vide(s) supprimée(s).`);
 });
 
+/* ---- Bloc-notes administrateur ----
+   Les notes sont stockées dans la table admin_notes. C'est Supabase (RLS) qui réserve l'accès
+   aux administrateurs et qui garde les notes personnelles privées : l'interface ne fait que suivre. */
+let adminNotes=[];
+let editingNoteId=null;
+
+/* Texte sûr : tout est échappé, et seuls les liens http et https deviennent cliquables. */
+function linkify(text){
+  const re=/https?:\/\/[^\s<>"']+/gi;
+  let out="",last=0,m;
+  while((m=re.exec(text))!==null){
+    let url=m[0],tail="";
+    const trailing=url.match(/[.,;:!?]+$/);
+    if(trailing){tail=trailing[0];url=url.slice(0,-tail.length)}
+    if(url.endsWith(")")&&!url.includes("(")){url=url.slice(0,-1);tail=")"+tail}
+    out+=esc(text.slice(last,m.index))+`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`+esc(tail);
+    last=m.index+m[0].length;
+  }
+  return out+esc(text.slice(last));
+}
+
+async function loadNotes(){
+  $("notes-error").textContent="";
+  const {data,error}=await sb.from("admin_notes").select("id,scope,owner_id,title,body,created_at,updated_at").order("updated_at",{ascending:false});
+  if(error){
+    adminNotes=[];
+    $("notes-error").textContent="Impossible de charger les notes : "+error.message;
+  }else{
+    adminNotes=data||[];
+  }
+  renderNotes();
+}
+
+function ownerName(id){
+  if(currentUser&&id===currentUser.id)return "vous";
+  const p=adminData?adminData.profiles.find(x=>x.id===id):null;
+  return p?p.nickname:"un administrateur";
+}
+
+function noteCard(n){
+  const shared=n.scope==="shared";
+  const edited=new Date(n.updated_at).getTime()-new Date(n.created_at).getTime()>1000;
+  const tag=shared?'<span class="notes-scope">Partagée</span>':'<span class="notes-scope personal">Personnelle</span>';
+  const meta=(shared?"Par "+esc(ownerName(n.owner_id))+" · ":"")+(edited?"modifiée le ":"créée le ")+frDate(edited?n.updated_at:n.created_at);
+  return `<div class="notes-item"><div class="notes-item-head"><h3 class="notes-item-title">${esc(n.title)}</h3>${tag}</div>`
+    +`<div class="notes-item-meta">${meta}</div>`
+    +(n.body?`<div class="notes-item-body">${linkify(n.body)}</div>`:"")
+    +`<div class="notes-item-actions">`
+    +`<button class="text-button" type="button" data-action="copy" data-id="${esc(n.id)}">Copier</button>`
+    +`<button class="text-button" type="button" data-action="edit" data-id="${esc(n.id)}">Modifier</button>`
+    +`<button class="text-button danger" type="button" data-action="delete" data-id="${esc(n.id)}">Supprimer</button>`
+    +`</div></div>`;
+}
+
+function renderNotes(){
+  const filter=$("note-filter").value;
+  const rows=adminNotes.filter(n=>filter==="all"||n.scope===filter);
+  $("notes-count").textContent=`${rows.length} note(s)`;
+  $("notes-list").innerHTML=rows.map(noteCard).join("")||'<p class="muted">Aucune note pour le moment.</p>';
+}
+
+function resetNoteForm(){
+  editingNoteId=null;
+  $("note-form").reset();
+  $("note-scope").disabled=false;
+  $("note-form-title").textContent="Nouvelle note";
+  $("note-save").textContent="Enregistrer";
+  $("note-cancel").classList.add("hidden");
+}
+
+function startEditNote(n){
+  editingNoteId=n.id;
+  $("note-title").value=n.title;
+  $("note-body").value=n.body;
+  $("note-scope").value=n.scope;
+  /* Une note partagée écrite par un autre admin reste partagée : seul son auteur peut la rendre personnelle. */
+  $("note-scope").disabled=n.scope==="shared"&&!!currentUser&&n.owner_id!==currentUser.id;
+  $("note-form-title").textContent="Modifier la note";
+  $("note-save").textContent="Enregistrer les modifications";
+  $("note-cancel").classList.remove("hidden");
+  $("note-form").scrollIntoView({block:"start"});
+  $("note-title").focus();
+}
+
+async function copyNote(n){
+  try{
+    await navigator.clipboard.writeText(n.body||n.title);
+    toast("Texte copié.");
+  }catch(err){
+    toast("Copie impossible : sélectionnez le texte à la main.");
+  }
+}
+
+async function deleteNote(n){
+  const warn=n.scope==="shared"?"\n\nCette note est partagée : les autres administrateurs ne la verront plus.":"";
+  if(!confirm(`Supprimer définitivement la note « ${n.title} » ?${warn}\n\nCette action est irréversible.`))return;
+  const {data,error}=await sb.from("admin_notes").delete().eq("id",n.id).select("id");
+  if(error)return toast(error.message);
+  if(!data||!data.length)return toast("Suppression refusée ou note déjà supprimée.");
+  if(editingNoteId===n.id)resetNoteForm();
+  toast("Note supprimée.");
+  await loadNotes();
+}
+
+$("note-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!isAdmin()||!ensureUser())return;
+  const title=$("note-title").value.trim();
+  const body=$("note-body").value;
+  const scope=$("note-scope").value;
+  if(title.length<1||title.length>120)return toast("Le titre doit faire entre 1 et 120 caractères.");
+  if(body.length>5000)return toast("Le texte dépasse 5000 caractères.");
+  if(scope!=="shared"&&scope!=="personal")return;
+  const button=$("note-save");
+  button.disabled=true;
+  try{
+    const result=editingNoteId
+      ? await sb.from("admin_notes").update({title,body,scope}).eq("id",editingNoteId).select("id")
+      : await sb.from("admin_notes").insert({title,body,scope,owner_id:currentUser.id}).select("id");
+    if(result.error)return toast(result.error.message);
+    if(!result.data||!result.data.length)return toast("Modification refusée : la note n'existe plus ou ne vous appartient pas.");
+    toast(editingNoteId?"Note modifiée.":"Note enregistrée.");
+    resetNoteForm();
+    await loadNotes();
+  }finally{
+    button.disabled=false;
+  }
+});
+
+$("notes-list").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-action]");
+  if(!button||!isAdmin())return;
+  const n=adminNotes.find(x=>x.id===button.dataset.id);
+  if(!n)return;
+  const action=button.dataset.action;
+  if(action==="copy")copyNote(n);
+  else if(action==="edit")startEditNote(n);
+  else if(action==="delete")deleteNote(n);
+});
+
+$("note-cancel").addEventListener("click",resetNoteForm);
+$("note-filter").addEventListener("change",renderNotes);
+
 $("tab-stats").addEventListener("click",()=>showTab("stats"));
 $("tab-members").addEventListener("click",()=>showTab("members"));
+$("tab-notes").addEventListener("click",()=>showTab("notes"));
 $("refresh").addEventListener("click",()=>{if(isAdmin())loadAdminData()});
 $("member-search").addEventListener("input",()=>{if(adminData)renderMembers()});
 
@@ -173,6 +318,9 @@ window.pageRefresh=()=>{
   if(ok){loadAdminData()}
   else{
     adminData=null;
+    adminNotes=[];
+    resetNoteForm();
+    $("notes-list").innerHTML="";
     $("admin-gate-text").textContent="Cette page est réservée aux administrateurs. Connectez-vous avec « Accès admin » en bas de page.";
   }
 };
