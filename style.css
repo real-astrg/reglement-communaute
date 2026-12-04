@@ -33,3 +33,23 @@ a.module-card:hover{transform:translateY(-2px);border-color:#c5d3e4}
 .member-card{border-bottom:1px solid var(--line);padding-bottom:8px}.member-card .member-row{border-bottom:0;padding-bottom:3px}
 .member-actions{display:flex;flex-wrap:wrap;gap:6px 14px}.member-actions .text-button{font-size:12px}.text-button.danger{color:#b42318}
 .maintenance{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+/* Étape D : bloc-notes administrateur */
+.notes-form{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0 18px}
+.notes-form h3{font-size:14px;margin:0 0 4px}
+.notes-form label{display:block;font-size:12px;font-weight:700;margin:10px 0 5px}
+.notes-form input[type=text],.notes-form textarea,.notes-form select{width:100%;border:1px solid #dce3eb;border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;background:white;color:var(--ink)}
+.notes-form textarea{resize:vertical;min-height:110px}
+.notes-form-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.notes-form-row>div:first-child{flex:1 1 220px}
+.notes-form-buttons{display:flex;gap:8px}
+.notes-cancel{background:white;color:#526176;border:1px solid var(--line)}
+.notes-filter{border:1px solid #dce3eb;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:white;color:var(--ink);margin-bottom:10px}
+.notes-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:white}
+.notes-item-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.notes-item-title{font-size:15px;font-weight:800;color:var(--navy);margin:0;overflow-wrap:anywhere}
+.notes-scope{font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;background:var(--blue-light);color:var(--blue)}
+.notes-scope.personal{background:#f1f4f7;color:#718096}
+.notes-item-meta{font-size:11px;color:var(--muted);margin:3px 0 8px}
+.notes-item-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#4b596b}
+.notes-item-body a{color:var(--blue);text-decoration:underline}
+.notes-item-actions{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}.notes-item-actions .text-button{font-size:12px}
