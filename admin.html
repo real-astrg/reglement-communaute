@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17243a">
   <meta name="robots" content="noindex">
   <title>Administration · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -27,6 +27,7 @@
       <div class="tabs">
         <button id="tab-stats" class="tab active" type="button">Statistiques</button>
         <button id="tab-members" class="tab" type="button">Membres</button>
+        <button id="tab-notes" class="tab" type="button">Notes</button>
         <button id="refresh" class="text-button" type="button">Actualiser</button>
       </div>
       <p id="stats-error" class="error" role="alert"></p>
@@ -48,10 +49,44 @@
           <p class="muted">Supprime les sessions sans profil vieilles de plus d'un jour. Aucun membre n'est touché.</p>
         </div>
       </section>
+
+      <section id="panel-notes" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">ADMINISTRATEURS</div><h2>Bloc-notes</h2></div><span id="notes-count" class="lock-label"></span></div>
+        <p class="muted">Les notes <strong>partagées</strong> sont visibles par tous les administrateurs. Les notes <strong>personnelles</strong> ne sont visibles que par vous. Aucun membre ni visiteur ne peut les lire.</p>
+        <p id="notes-error" class="error" role="alert"></p>
+
+        <form id="note-form" class="notes-form" autocomplete="off">
+          <h3 id="note-form-title">Nouvelle note</h3>
+          <label for="note-title">Titre</label>
+          <input id="note-title" type="text" maxlength="120" required>
+          <label for="note-body">Texte</label>
+          <textarea id="note-body" rows="6" maxlength="5000"></textarea>
+          <div class="notes-form-row">
+            <div>
+              <label for="note-scope">Visibilité</label>
+              <select id="note-scope">
+                <option value="shared">Partagée (tous les admins)</option>
+                <option value="personal" selected>Personnelle (moi seul)</option>
+              </select>
+            </div>
+            <div class="notes-form-buttons">
+              <button id="note-save" class="button button-primary small-button" type="submit">Enregistrer</button>
+              <button id="note-cancel" class="button small-button notes-cancel hidden" type="button">Annuler</button>
+            </div>
+          </div>
+        </form>
+
+        <select id="note-filter" class="notes-filter" aria-label="Filtrer les notes">
+          <option value="all">Toutes les notes</option>
+          <option value="shared">Notes partagées</option>
+          <option value="personal">Mes notes personnelles</option>
+        </select>
+        <div id="notes-list"></div>
+      </section>
     </div>
   </main>
 
-  <script src="common.js?v=3"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="common.js?v=4"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>
