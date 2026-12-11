@@ -1,7 +1,9 @@
-/* Brain Not Found : panel d'administration (statistiques, gestion des membres, bloc-notes).
+/* Brain Not Found : panel d'administration (statistiques, gestion des membres, journal des mutes, bloc-notes).
    Les données et les actions ne sont permises qu'à un administrateur : c'est le serveur qui l'impose.
    Note : une requête renvoie au plus 1000 lignes ; c'est largement suffisant pour une petite communauté. */
 let adminData = null;
+const MUTE_COLUMNS="id,member_id,reason,muted_on,created_by,created_at";
+const openJournals=new Set(); /* membres dont le journal de mutes est déplié */
 
 function showTab(name){
   ["stats","members","notes"].forEach(t=>{
@@ -14,21 +16,23 @@ function frDate(value){return new Date(value).toLocaleDateString("fr-FR",{day:"2
 
 async function loadAdminData(){
   $("stats-error").textContent="";
-  const [profiles,comments,votes,polls,articles]=await Promise.all([
+  const [profiles,comments,votes,polls,articles,mutes]=await Promise.all([
     sb.from("profiles").select("id,nickname,role,created_at,verified").order("created_at",{ascending:false}),
     sb.from("comments").select("id,article_id,author_id,parent_id,created_at"),
     sb.from("poll_responses").select("poll_id,user_id"),
     sb.from("polls").select("id,active"),
-    sb.from("articles").select("id,number,title").order("number")
+    sb.from("articles").select("id,number,title").order("number"),
+    sb.from("member_mutes").select(MUTE_COLUMNS).order("muted_on",{ascending:false}).order("created_at",{ascending:false})
   ]);
-  const failed=[profiles,comments,votes,polls,articles].find(r=>r.error);
+  const failed=[profiles,comments,votes,polls,articles,mutes].find(r=>r.error);
   if(failed){$("stats-error").textContent="Impossible de charger les données : "+failed.error.message;return}
   adminData={
     profiles:profiles.data||[],
     comments:comments.data||[],
     votes:votes.data||[],
     polls:polls.data||[],
-    articles:articles.data||[]
+    articles:articles.data||[],
+    mutes:mutes.data||[]
   };
   renderStats();
   renderMembers();
@@ -59,28 +63,53 @@ function renderStats(){
   }).join("")||'<p class="muted">Aucun article.</p>';
 }
 
-function memberCard(p,commentsBy,votesBy){
+/* ---- Journal des mutes : simple trace écrite (date + motif), sans effet technique sur le membre ---- */
+function mutedDate(value){
+  const [y,m,d]=String(value).split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"});
+}
+
+function todayInputValue(){
+  const t=new Date();
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+}
+
+function journalHtml(p,list){
+  const rows=list.map(m=>{
+    const by=m.created_by?esc(ownerName(m.created_by)):"un ancien administrateur";
+    return `<div class="mute-entry"><div class="mute-entry-text"><span class="mute-entry-date">${mutedDate(m.muted_on)}</span> ${esc(m.reason)}<span class="mute-entry-by"> · noté par ${by}</span></div>`
+      +`<button class="text-button danger" type="button" data-action="mute-delete" data-id="${esc(m.id)}">Supprimer</button></div>`;
+  }).join("")||'<p class="muted mute-empty">Aucun mute noté pour ce membre.</p>';
+  return `<div class="mute-journal"><p class="muted mute-hint">Journal interne : il garde une trace, il n'empêche pas le membre d'écrire.</p>${rows}`
+    +`<div class="mute-form"><input class="mute-date" type="date" value="${todayInputValue()}" aria-label="Date du mute">`
+    +`<input class="mute-reason" type="text" maxlength="300" placeholder="Motif (300 caractères maximum)" aria-label="Motif du mute">`
+    +`<button class="button button-primary small-button" type="button" data-action="mute-add" data-id="${p.id}">Ajouter</button></div></div>`;
+}
+
+function memberCard(p,commentsBy,votesBy,mutesBy){
   const isSelf=!!currentUser&&p.id===currentUser.id;
   const isAdminProfile=p.role==="admin";
   const tags=(isAdminProfile?' <span class="role-tag">Admin</span>':"")+(p.verified?' <span class="verified-tag">Vérifié</span>':"")+(isSelf?' <span class="role-tag">Vous</span>':"");
   const actions=[
     `<button class="text-button" type="button" data-action="rename" data-id="${p.id}">Renommer</button>`,
     `<button class="text-button" type="button" data-action="verify" data-id="${p.id}">${p.verified?"Retirer « vérifié »":"Marquer vérifié"}</button>`,
+    `<button class="text-button" type="button" data-action="mutes" data-id="${p.id}">${openJournals.has(p.id)?"Masquer le journal":"Journal des mutes"}</button>`,
     isSelf?"":`<button class="text-button" type="button" data-action="role" data-id="${p.id}">${isAdminProfile?"Rétrograder":"Promouvoir admin"}</button>`,
     (isSelf||isAdminProfile)?"":`<button class="text-button danger" type="button" data-action="delete" data-id="${p.id}">Supprimer</button>`
   ].join("");
-  return `<div class="member-card"><div class="member-row"><span class="member-name">${esc(p.nickname)}${tags}<span class="member-meta"> · ${commentsBy[p.id]||0} commentaire(s) · ${votesBy[p.id]||0} vote(s)</span></span><span class="member-date">${frDate(p.created_at)}</span></div><div class="member-actions">${actions}</div></div>`;
+  return `<div class="member-card"><div class="member-row"><span class="member-name">${esc(p.nickname)}${tags}<span class="member-meta"> · ${commentsBy[p.id]||0} commentaire(s) · ${votesBy[p.id]||0} vote(s) · ${(mutesBy[p.id]||[]).length} mute(s)</span></span><span class="member-date">${frDate(p.created_at)}</span></div><div class="member-actions">${actions}</div>${openJournals.has(p.id)?journalHtml(p,mutesBy[p.id]||[]):""}</div>`;
 }
 
 function renderMembers(){
   const d=adminData;
   const query=$("member-search").value.trim().toLowerCase();
-  const commentsBy={},votesBy={};
+  const commentsBy={},votesBy={},mutesBy={};
   d.comments.forEach(c=>{commentsBy[c.author_id]=(commentsBy[c.author_id]||0)+1});
   d.votes.forEach(v=>{votesBy[v.user_id]=(votesBy[v.user_id]||0)+1});
+  d.mutes.forEach(m=>{(mutesBy[m.member_id]=mutesBy[m.member_id]||[]).push(m)});
   const rows=d.profiles.filter(p=>!query||String(p.nickname).toLowerCase().includes(query));
   $("members-count").textContent=`${rows.length} / ${d.profiles.length} profil(s)`;
-  $("members-list").innerHTML=rows.map(p=>memberCard(p,commentsBy,votesBy)).join("")||'<p class="muted">Aucun résultat.</p>';
+  $("members-list").innerHTML=rows.map(p=>memberCard(p,commentsBy,votesBy,mutesBy)).join("")||'<p class="muted">Aucun résultat.</p>';
 }
 
 /* ---- Actions sur un membre ---- */
@@ -128,10 +157,11 @@ async function deleteMember(p){
   }
   const others=doomed.size-own.length;
   const votes=d.votes.filter(v=>v.user_id===p.id).length;
+  const mutes=d.mutes.filter(m=>m.member_id===p.id).length;
   const typed=prompt(
     `Supprimer définitivement « ${p.nickname} » ?\n\nCela efface aussi :\n- ${own.length} commentaire(s) écrit(s) par ce membre`
     +(others?`, ainsi que ${others} réponse(s) d'autres membres rattachées à ses commentaires`:"")
-    +`\n- ${votes} vote(s)\n\nCette action est irréversible. Pour confirmer, retapez son pseudonyme :`
+    +`\n- ${votes} vote(s)\n- ${mutes} mute(s) du journal\n\nCette action est irréversible. Pour confirmer, retapez son pseudonyme :`
   );
   if(typed===null)return;
   if(typed.trim().toLowerCase()!==String(p.nickname).toLowerCase())return toast("Pseudonyme incorrect : suppression annulée.");
@@ -141,16 +171,70 @@ async function deleteMember(p){
   await loadAdminData();
 }
 
+/* ---- Actions du journal des mutes ---- */
+function toggleJournal(p){
+  if(openJournals.has(p.id))openJournals.delete(p.id);else openJournals.add(p.id);
+  renderMembers();
+}
+
+async function loadMutes(){
+  const {data,error}=await sb.from("member_mutes").select(MUTE_COLUMNS).order("muted_on",{ascending:false}).order("created_at",{ascending:false});
+  if(error)return toast("Impossible de charger le journal : "+error.message);
+  adminData.mutes=data||[];
+  renderMembers();
+}
+
+async function addMute(p,box,button){
+  const reason=box.querySelector(".mute-reason").value.trim();
+  const mutedOn=box.querySelector(".mute-date").value;
+  if(reason.length<1||reason.length>300)return toast("Le motif doit faire entre 1 et 300 caractères.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(mutedOn))return toast("Choisissez une date valide.");
+  if(!ensureUser())return;
+  button.disabled=true;
+  try{
+    const {data,error}=await sb.from("member_mutes").insert({member_id:p.id,reason,muted_on:mutedOn,created_by:currentUser.id}).select("id");
+    if(error)return toast(error.message);
+    if(!data||!data.length)return toast("Ajout refusé.");
+    toast("Mute noté dans le journal.");
+    await loadMutes();
+  }finally{
+    button.disabled=false;
+  }
+}
+
+async function deleteMute(id){
+  const m=adminData.mutes.find(x=>x.id===id);
+  if(!m)return;
+  const p=adminData.profiles.find(x=>x.id===m.member_id);
+  if(!confirm(`Supprimer cette ligne du journal de « ${p?p.nickname:"ce membre"} » ?\n\n${mutedDate(m.muted_on)} : ${m.reason}\n\nCette action est irréversible.`))return;
+  const {data,error}=await sb.from("member_mutes").delete().eq("id",id).select("id");
+  if(error)return toast(error.message);
+  if(!data||!data.length)return toast("Suppression refusée ou ligne déjà supprimée.");
+  toast("Ligne supprimée du journal.");
+  await loadMutes();
+}
+
 $("members-list").addEventListener("click",e=>{
   const button=e.target.closest("button[data-action]");
   if(!button||!isAdmin()||!adminData)return;
+  const action=button.dataset.action;
+  if(action==="mute-delete"){deleteMute(button.dataset.id);return}
   const p=adminData.profiles.find(x=>x.id===button.dataset.id);
   if(!p)return;
-  const action=button.dataset.action;
   if(action==="rename")renameMember(p);
   else if(action==="verify")toggleVerified(p);
   else if(action==="role")toggleRole(p);
   else if(action==="delete")deleteMember(p);
+  else if(action==="mutes")toggleJournal(p);
+  else if(action==="mute-add")addMute(p,button.closest(".mute-journal"),button);
+});
+
+/* Touche Entrée dans le champ « motif » = bouton Ajouter */
+$("members-list").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||!e.target.matches("input.mute-reason"))return;
+  e.preventDefault();
+  const add=e.target.closest(".mute-journal").querySelector('button[data-action="mute-add"]');
+  if(add)add.click();
 });
 
 $("purge-sessions").addEventListener("click",async()=>{
@@ -318,6 +402,8 @@ window.pageRefresh=()=>{
   if(ok){loadAdminData()}
   else{
     adminData=null;
+    openJournals.clear();
+    $("members-list").innerHTML="";
     adminNotes=[];
     resetNoteForm();
     $("notes-list").innerHTML="";
