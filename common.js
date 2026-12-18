@@ -151,6 +151,22 @@ $("tab-signin").addEventListener("click",()=>setLoginTab("signin"));
 $("login-open").addEventListener("click",()=>{if(!requireConfig())return;$("login-error").textContent="";$("signin-error").textContent="";setLoginTab("first");$("login-dialog").showModal()});
 $("login-close").addEventListener("click",()=>$("login-dialog").close());
 
+/* Une session gardée par le navigateur peut ne plus être valable (compte supprimé, session périmée).
+   On la vérifie auprès du serveur : si elle est refusée, on l'efface pour repartir sur une session neuve. */
+async function discardStaleSession(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return null;
+  const {data:{user},error}=await sb.auth.getUser();
+  if(error&&error.name==="AuthRetryableFetchError")return session; /* simple problème de réseau : on ne touche à rien */
+  if(error||!user){
+    try{await sb.auth.signOut({scope:"local"})}catch(_){}
+    currentUser=null;currentProfile=null;
+    refreshAll();
+    return null;
+  }
+  return session;
+}
+
 /* ---- Première connexion : pseudonyme + code commun + création du mot de passe ---- */
 $("login-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!requireConfig())return;
@@ -160,7 +176,10 @@ $("login-form").addEventListener("submit",async e=>{
   if(password.length<8)return $("login-error").textContent="Le mot de passe doit contenir au moins 8 caractères.";
   if(password!==confirmation)return $("login-error").textContent="Les deux mots de passe ne correspondent pas.";
 
-  let {data:{session}}=await sb.auth.getSession();
+  let session=await discardStaleSession();
+  const realEmail=session?.user?.email||"";
+  if(realEmail&&!realEmail.endsWith("@membres.invalid"))
+    return $("login-error").textContent="Vous êtes connecté avec un compte administrateur. Déconnectez-vous d'abord pour créer un autre compte.";
   let createdHere=false;
   if(!session){
     const {data,error}=await sb.auth.signInAnonymously();
@@ -220,7 +239,7 @@ $("signin-form").addEventListener("submit",async e=>{
   if(nickname.length<2||!password)return $("signin-error").textContent="Saisissez votre pseudonyme et votre mot de passe.";
 
   /* Un appel à la fonction serveur demande une session, même vide : on en crée une si besoin. */
-  let {data:{session}}=await sb.auth.getSession();
+  const session=await discardStaleSession();
   if(!session){
     const {error}=await sb.auth.signInAnonymously();
     if(error)return $("signin-error").textContent="Connexion impossible pour le moment. Réessayez dans un instant.";
