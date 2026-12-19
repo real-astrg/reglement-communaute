@@ -1,14 +1,8 @@
+$`\color{red}{\textsf{\textbf{README NON À JOUR}}}`$
 
-<h1 align="center">
-  <font color="red">README NON À JOUR</font>
-</h1>
+$`\color{red}{\textsf{Ce README n'est actuellement plus à jour. Certaines informations peuvent être obsolètes ou ne plus correspondre à l'état actuel du projet.}}`$
 
-<p align="center">
-  Ce README n'est actuellement plus à jour et certaines informations
-  peuvent être obsolètes ou ne plus correspondre à l'état actuel du projet.
-  Une nouvelle version est actuellement en cours de rédaction et sera
-  publiée dès qu'elle sera prête.
-</p>
+$`\color{red}{\textsf{Une nouvelle version est actuellement en cours de rédaction et sera publiée dès qu'elle sera prête.}}`$
 
 ---
 
