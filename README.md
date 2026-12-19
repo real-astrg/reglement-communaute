@@ -1,3 +1,17 @@
+
+<h1 align="center">
+  <font color="red">README NON À JOUR</font>
+</h1>
+
+<p align="center">
+  Ce README n'est actuellement plus à jour et certaines informations
+  peuvent être obsolètes ou ne plus correspondre à l'état actuel du projet.
+  Une nouvelle version est actuellement en cours de rédaction et sera
+  publiée dès qu'elle sera prête.
+</p>
+
+---
+
 # Brain Not Found
  
 Site web de la communauté **Brain Not Found** : un accueil à modules, dont le premier est le **règlement de la communauté**, consultable, commentable et administrable en ligne.
