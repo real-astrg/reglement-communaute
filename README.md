@@ -1,8 +1,8 @@
-$`\color{red}{\textsf{\textbf{README NON À JOUR}}}`$
+$`\color{red}{\Large\textsf{\textbf{README NON À JOUR}}}`$
 
-$`\color{red}{\textsf{Ce README n'est actuellement plus à jour. Certaines informations peuvent être obsolètes ou ne plus correspondre à l'état actuel du projet.}}`$
+$`\color{red}{\textsf{CE README N'EST ACTUELLEMENT PLUS À JOUR. CERTAINES INFORMATIONS PEUVENT ÊTRE OBSOLÈTES OU NE PLUS CORRESPONDRE À L'ÉTAT ACTUEL DU PROJET.}}`$
 
-$`\color{red}{\textsf{Une nouvelle version est actuellement en cours de rédaction et sera publiée dès qu'elle sera prête.}}`$
+$`\color{red}{\textsf{UNE NOUVELLE VERSION EST ACTUELLEMENT EN COURS DE RÉDACTION ET SERA PUBLIÉE DÈS QU'ELLE SERA PRÊTE.}}`$
 
 ---
 
