@@ -4,7 +4,7 @@
    POUR TERMINER LA MAINTENANCE : remplacer true par false sur la ligne ci-dessous, rien d'autre. */
 (function(){
   "use strict";
-  var ACTIVE=false;
+  var ACTIVE=true;
 
   var KEY="bnf_pass";
   var base="/";
