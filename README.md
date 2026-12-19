@@ -1,8 +1,14 @@
-$`\color{red}{\Large\textsf{\textbf{README NON À JOUR}}}`$
+$`\color{red}{\Large\mathsf{\text{README NON À JOUR}}}`$
 
-$`\color{red}{\textsf{CE README N'EST ACTUELLEMENT PLUS À JOUR. CERTAINES INFORMATIONS PEUVENT ÊTRE OBSOLÈTES OU NE PLUS CORRESPONDRE À L'ÉTAT ACTUEL DU PROJET.}}`$
+$`\color{red}{\mathsf{\text{CE README N'EST ACTUELLEMENT PLUS À JOUR.}}}`$
 
-$`\color{red}{\textsf{UNE NOUVELLE VERSION EST ACTUELLEMENT EN COURS DE RÉDACTION ET SERA PUBLIÉE DÈS QU'ELLE SERA PRÊTE.}}`$
+$`\color{red}{\mathsf{\text{CERTAINES INFORMATIONS PEUVENT ÊTRE OBSOLÈTES}}}`$
+
+$`\color{red}{\mathsf{\text{OU NE PLUS CORRESPONDRE À L'ÉTAT ACTUEL DU PROJET.}}}`$
+
+$`\color{red}{\mathsf{\text{UNE NOUVELLE VERSION EST EN COURS DE RÉDACTION}}}`$
+
+$`\color{red}{\mathsf{\text{ET SERA PUBLIÉE DÈS QU'ELLE SERA PRÊTE.}}}`$
 
 ---
 
