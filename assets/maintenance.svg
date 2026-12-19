@@ -1,0 +1,11 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="112" viewBox="0 0 1100 112" role="img" aria-labelledby="title desc">
+  <title id="title">SITE EN MAINTENANCE</title>
+  <desc id="desc">Ce site est actuellement en maintenance. Certaines fonctionnalités peuvent être temporairement indisponibles. Le site sera de nouveau accessible dès la fin de l'intervention.</desc>
+  <text x="0" y="25" fill="#bf8700" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">SITE EN MAINTENANCE</text>
+  <g fill="#bf8700" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400">
+    <text x="0" y="56">CE SITE EST ACTUELLEMENT EN MAINTENANCE. CERTAINES FONCTIONNALITÉS PEUVENT ÊTRE</text>
+    <text x="0" y="78">TEMPORAIREMENT INDISPONIBLES.</text>
+    <text x="0" y="100">LE SITE SERA DE NOUVEAU ACCESSIBLE DÈS LA FIN DE L'INTERVENTION.</text>
+  </g>
+</svg>
