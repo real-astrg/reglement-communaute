@@ -80,6 +80,7 @@ maintenance.html  Page affichée pendant une maintenance
 404.html          Page affichée pour une adresse inexistante
 style.css         Mise en forme (thème bleu marine et blanc)
 supabase/         Éléments liés au serveur
+assets/           Images du dépôt, comme le bandeau du README
 README.md         Cette page
 LICENSE           Licence MIT
 ```
