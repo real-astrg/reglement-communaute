@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="112" viewBox="0 0 1100 112" role="img" aria-labelledby="title desc">
+  <title id="title">README NON À JOUR</title>
+  <desc id="desc">Ce README n'est actuellement plus à jour. Certaines informations peuvent être obsolètes ou ne plus correspondre à l'état actuel du projet. Une nouvelle version est en cours de rédaction et sera publiée dès qu'elle sera prête.</desc>
+  <text x="0" y="25" fill="#cf222e" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">README NON À JOUR</text>
+  <g fill="#cf222e" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="400">
+    <text x="0" y="56">CE README N'EST ACTUELLEMENT PLUS À JOUR. CERTAINES INFORMATIONS PEUVENT ÊTRE OBSOLÈTES</text>
+    <text x="0" y="78">OU NE PLUS CORRESPONDRE À L'ÉTAT ACTUEL DU PROJET.</text>
+    <text x="0" y="100">UNE NOUVELLE VERSION EST EN COURS DE RÉDACTION ET SERA PUBLIÉE DÈS QU'ELLE SERA PRÊTE.</text>
+  </g>
+</svg>
