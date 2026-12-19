@@ -1,14 +1,4 @@
-$`\color{red}{\Large\mathsf{\text{README NON À JOUR}}}`$
-
-$`\color{red}{\mathsf{\text{CE README N'EST ACTUELLEMENT PLUS À JOUR.}}}`$
-
-$`\color{red}{\mathsf{\text{CERTAINES INFORMATIONS PEUVENT ÊTRE OBSOLÈTES}}}`$
-
-$`\color{red}{\mathsf{\text{OU NE PLUS CORRESPONDRE À L'ÉTAT ACTUEL DU PROJET.}}}`$
-
-$`\color{red}{\mathsf{\text{UNE NOUVELLE VERSION EST EN COURS DE RÉDACTION}}}`$
-
-$`\color{red}{\mathsf{\text{ET SERA PUBLIÉE DÈS QU'ELLE SERA PRÊTE.}}}`$
+![README NON À JOUR](./readme-outdated.svg)
 
 ---
 
