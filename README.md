@@ -1,4 +1,4 @@
-![SITE EN MAINTENANCE](./maintenance.svg)
+![Site en maintenance](./assets/maintenance.svg)
 
 # Brain Not Found
 
