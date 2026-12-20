@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <script src="gate.js?v=1"></script>
+  <noscript><style>body>*{display:none!important}body::before{content:"Ce site nécessite JavaScript.";display:block;padding:40px 24px;text-align:center;font:16px system-ui,sans-serif;color:#17243a}</style></noscript>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <meta name="robots" content="noindex">
+  <title>Profil · Brain Not Found</title>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <a class="back-link" href="index.html">← Retour à l'accueil</a>
+
+    <section class="panel profile-card">
+      <p id="profile-status" class="muted">Chargement…</p>
+      <div id="profile-content" class="hidden">
+        <div id="profile-avatar" class="profile-avatar" aria-hidden="true"></div>
+        <h1 id="profile-name" class="profile-name"></h1>
+        <p id="profile-badge-line" class="profile-badge-line hidden"><span class="verified-tag">Profil vérifié</span></p>
+        <p id="profile-since" class="muted"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="common.js?v=7"></script>
+  <script src="profil.js?v=7"></script>
+</body>
+</html>
