@@ -64,3 +64,8 @@ a.module-card:hover{transform:translateY(-2px);border-color:#c5d3e4}
 .mute-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mute-date,.mute-reason{border:1px solid #dce3eb;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:white;color:var(--ink)}
 .mute-reason{flex:1 1 220px;min-width:0}
+.profile-card{max-width:560px;margin:28px auto;text-align:center;padding:34px 24px}
+.profile-avatar{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;background:var(--navy);color:white;display:grid;place-items:center;font-size:30px;font-weight:800}
+.profile-name{font-size:24px;margin:0 0 8px;color:var(--navy);overflow-wrap:anywhere}
+.profile-badge-line{margin:0 0 10px}
+.profile-badge-line .verified-tag{margin-left:0;font-size:12px;padding:3px 10px}
