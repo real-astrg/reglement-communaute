@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <script src="gate.js?v=1"></script>
+  <noscript><style>body>*{display:none!important}body::before{content:"Ce site nécessite JavaScript.";display:block;padding:40px 24px;text-align:center;font:16px system-ui,sans-serif;color:#17243a}</style></noscript>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Invitation · Brain Not Found</title>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <section class="panel invite-card">
+      <p id="invite-loading" class="muted">Vérification du lien…</p>
+
+      <div id="invite-invalid" class="hidden">
+        <h1 class="invite-title">Lien non valable</h1>
+        <p class="muted">Ce lien a déjà été utilisé, il a expiré ou il a été annulé. Demandez-en un nouveau à un administrateur.</p>
+        <p><a class="back-link-inline" href="index.html">Aller à l'accueil</a></p>
+      </div>
+
+      <div id="invite-form-box" class="hidden">
+        <div class="eyebrow dark-eyebrow" id="invite-eyebrow">INVITATION</div>
+        <h1 class="invite-title" id="invite-title"></h1>
+        <p class="muted" id="invite-intro"></p>
+        <form id="invite-password-form" autocomplete="off">
+          <label for="invite-pw">Mot de passe (8 caractères minimum)</label>
+          <input id="invite-pw" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+          <label for="invite-pw2">Confirmer le mot de passe</label>
+          <input id="invite-pw2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+          <button id="invite-submit" class="button button-primary full-width" type="submit">Valider</button>
+          <p id="invite-error" class="error" role="alert"></p>
+          <p class="fine-print">Utilisez un mot de passe que vous n'employez nulle part ailleurs. Si une autre personne est connectée sur cet appareil, elle sera déconnectée.</p>
+        </form>
+      </div>
+
+      <div id="invite-done" class="hidden">
+        <h1 class="invite-title" id="invite-done-title"></h1>
+        <p class="muted" id="invite-done-text"></p>
+        <p><a class="button button-primary" href="reglement.html">Lire le règlement</a></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="common.js?v=6"></script>
+  <script src="invitation.js?v=8"></script>
+</body>
+</html>
