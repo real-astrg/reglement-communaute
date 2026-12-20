@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <script src="gate.js?v=1"></script>
+  <noscript><style>body>*{display:none!important}body::before{content:"Ce site nécessite JavaScript.";display:block;padding:40px 24px;text-align:center;font:16px system-ui,sans-serif;color:#17243a}</style></noscript>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <title>Règlement de la communauté · Brain Not Found</title>
+  <link rel="stylesheet" href="style.css?v=9">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="shell">
+    <a class="back-link no-print" href="reglement.html">← Retour au règlement</a>
+
+    <div class="doc-toolbar panel no-print">
+      <div>
+        <strong>Aperçu du document</strong>
+        <p class="muted">Version actuellement publiée du règlement, sans les commentaires ni les votes. Pour obtenir un PDF : cliquez sur le bouton, choisissez « Enregistrer au format PDF » comme imprimante, et décochez « En-têtes et pieds de page » dans les options.</p>
+      </div>
+      <button id="print-button" class="button button-primary" type="button">Enregistrer en PDF</button>
+    </div>
+
+    <article id="doc" class="doc"><p class="muted">Chargement du règlement…</p></article>
+  </main>
+
+  <script src="common.js?v=6"></script>
+  <script src="apercu.js?v=9"></script>
+</body>
+</html>
