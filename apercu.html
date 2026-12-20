@@ -6,26 +6,116 @@
   <noscript><style>body>*{display:none!important}body::before{content:"Ce site nécessite JavaScript.";display:block;padding:40px 24px;text-align:center;font:16px system-ui,sans-serif;color:#17243a}</style></noscript>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17243a">
-  <title>Règlement de la communauté · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <meta name="robots" content="noindex">
+  <title>Administration · Brain Not Found</title>
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <main class="shell">
-    <a class="back-link no-print" href="reglement.html">← Retour au règlement</a>
+    <a class="back-link" href="index.html">← Retour à l'accueil</a>
 
-    <div class="doc-toolbar panel no-print">
-      <div>
-        <strong>Aperçu du document</strong>
-        <p class="muted">Version actuellement publiée du règlement, sans les commentaires ni les votes. Pour obtenir un PDF : cliquez sur le bouton, choisissez « Enregistrer au format PDF » comme imprimante, et décochez « En-têtes et pieds de page » dans les options.</p>
-      </div>
-      <button id="print-button" class="button button-primary" type="button">Enregistrer en PDF</button>
+    <section class="hero">
+      <div class="eyebrow">ADMINISTRATION</div>
+      <h1>Panel d'administration</h1>
+      <p>Vue d'ensemble de la communauté. Réservé aux administrateurs.</p>
+    </section>
+
+    <div id="admin-gate" class="panel">
+      <p id="admin-gate-text" class="muted">Chargement…</p>
     </div>
 
-    <article id="doc" class="doc"><p class="muted">Chargement du règlement…</p></article>
+    <div id="admin-app" class="hidden">
+      <div class="tabs">
+        <button id="tab-stats" class="tab active" type="button">Statistiques</button>
+        <button id="tab-members" class="tab" type="button">Membres</button>
+        <button id="tab-notes" class="tab" type="button">Notes</button>
+        <button id="tab-invites" class="tab" type="button">Invitations</button>
+        <button id="refresh" class="text-button" type="button">Actualiser</button>
+      </div>
+      <p id="stats-error" class="error" role="alert"></p>
+
+      <section id="panel-stats">
+        <div id="stat-cards" class="stat-grid"></div>
+        <div class="panel">
+          <h2>Commentaires par article</h2>
+          <div id="stat-articles"></div>
+        </div>
+      </section>
+
+      <section id="panel-members" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Membres</h2></div><span id="members-count" class="lock-label"></span></div>
+        <input id="member-search" class="search-input" type="search" placeholder="Rechercher un pseudonyme…" autocomplete="off">
+        <div id="members-list"></div>
+        <div class="maintenance">
+          <button id="purge-sessions" class="text-button" type="button">Nettoyer les sessions anonymes vides</button>
+          <p class="muted">Supprime les sessions sans profil vieilles de plus d'un jour. Aucun membre n'est touché.</p>
+        </div>
+      </section>
+
+      <section id="panel-notes" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">ADMINISTRATEURS</div><h2>Bloc-notes</h2></div><span id="notes-count" class="lock-label"></span></div>
+        <p class="muted">Les notes <strong>partagées</strong> sont visibles par tous les administrateurs. Les notes <strong>personnelles</strong> ne sont visibles que par vous. Aucun membre ni visiteur ne peut les lire.</p>
+        <p id="notes-error" class="error" role="alert"></p>
+
+        <form id="note-form" class="notes-form" autocomplete="off">
+          <h3 id="note-form-title">Nouvelle note</h3>
+          <label for="note-title">Titre</label>
+          <input id="note-title" type="text" maxlength="120" required>
+          <label for="note-body">Texte</label>
+          <textarea id="note-body" rows="6" maxlength="5000"></textarea>
+          <div class="notes-form-row">
+            <div>
+              <label for="note-scope">Visibilité</label>
+              <select id="note-scope">
+                <option value="shared">Partagée (tous les admins)</option>
+                <option value="personal" selected>Personnelle (moi seul)</option>
+              </select>
+            </div>
+            <div class="notes-form-buttons">
+              <button id="note-save" class="button button-primary small-button" type="submit">Enregistrer</button>
+              <button id="note-cancel" class="button small-button notes-cancel hidden" type="button">Annuler</button>
+            </div>
+          </div>
+        </form>
+
+        <select id="note-filter" class="notes-filter" aria-label="Filtrer les notes">
+          <option value="all">Toutes les notes</option>
+          <option value="shared">Notes partagées</option>
+          <option value="personal">Mes notes personnelles</option>
+        </select>
+        <div id="notes-list"></div>
+      </section>
+
+      <section id="panel-invites" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Invitations</h2></div><span id="invites-count" class="lock-label"></span></div>
+        <p class="muted">Un lien personnel permet à une seule personne de créer son compte (pseudonyme fixé par vous, badge « vérifié » automatique). Il est valable <strong>7 jours</strong> et ne fonctionne qu'<strong>une fois</strong>. Envoyez-le en privé. Pour un mot de passe oublié, utilisez « Lien de réinitialisation » dans l'onglet Membres.</p>
+        <p id="invites-error" class="error" role="alert"></p>
+
+        <form id="invite-form" class="invite-form" autocomplete="off">
+          <label for="invite-nickname">Pseudonyme du nouveau membre</label>
+          <div class="invite-form-row">
+            <input id="invite-nickname" type="text" minlength="2" maxlength="32" required placeholder="Pseudonyme choisi pour cette personne">
+            <button id="invite-create" class="button button-primary small-button" type="submit">Créer le lien</button>
+          </div>
+        </form>
+
+        <div id="invite-result" class="invite-result hidden">
+          <strong id="invite-result-title"></strong>
+          <p class="muted">Copiez ce lien maintenant et envoyez-le en privé. Il ne pourra plus être affiché ensuite : en cas de perte, révoquez-le et créez-en un autre.</p>
+          <div class="invite-link-row">
+            <input id="invite-link" type="text" readonly aria-label="Lien d'invitation">
+            <button id="invite-copy" class="button button-primary small-button" type="button">Copier</button>
+          </div>
+        </div>
+
+        <h3 class="invite-list-title">Liens créés</h3>
+        <div id="invites-list"></div>
+      </section>
+    </div>
   </main>
 
   <script src="common.js?v=6"></script>
-  <script src="apercu.js?v=9"></script>
+  <script src="admin.js?v=9"></script>
 </body>
 </html>
