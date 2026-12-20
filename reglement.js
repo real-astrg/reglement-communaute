@@ -3,6 +3,12 @@ let articleCache = [];
 
 function dateLabel(value){return new Date(value).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})}
 function renderAdminTools(){$("admin-poll-form").classList.toggle("hidden",!isAdmin())}
+/* Pseudonyme d'un commentaire : lien vers le profil public (identifiant dans la partie #). */
+function authorHTML(c){
+  const name=esc(c.author_name);
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c.author_id||""))return `<a class="comment-author" href="profil.html#${esc(c.author_id)}">${name}</a>`;
+  return `<span class="comment-author">${name}</span>`;
+}
 
 async function loadArticles(){
   if(!sb){$("articles").innerHTML='<div class="panel"><strong>Configuration nécessaire</strong><p class="muted">Suivez le guide README pour connecter Supabase. Les articles apparaîtront ici ensuite.</p></div>';return}
@@ -10,7 +16,7 @@ async function loadArticles(){
   if(error){$("articles").innerHTML=`<p class="error">${esc(error.message)}</p>`;return}
   articleCache=data||[];
   $("toc").innerHTML=articleCache.map(a=>`<a href="#article-${a.id}">${esc(a.number)}. ${esc(a.title)}</a>`).join("")||'<p class="muted">Aucun article publié.</p>';
-  const {data:comments}=await sb.from("comments").select("id,article_id,author_name,body,created_at,parent_id").order("created_at");
+  const {data:comments}=await sb.from("comments").select("id,article_id,author_id,author_name,body,created_at,parent_id").order("created_at");
   const all=comments||[];
   $("articles").innerHTML=articleCache.map(a=>{
     const roots=all.filter(c=>c.article_id===a.id&&!c.parent_id);
@@ -19,7 +25,7 @@ async function loadArticles(){
 }
 function commentHTML(c,all){
   const replies=all.filter(r=>r.parent_id===c.id);
-  return `<div class="comment"><div><span class="comment-author">${esc(c.author_name)}</span><span class="comment-date">${dateLabel(c.created_at)}</span></div><div class="comment-text">${esc(c.body)}</div>${isMember()?`<div class="comment-actions"><button class="text-button" onclick="showReply('${c.id}')">Répondre</button>${isAdmin()?`<button class="text-button" onclick="deleteComment('${c.id}')">Supprimer</button>`:""}</div><form id="reply-form-${c.id}" class="comment-form hidden" onsubmit="addReply(event,'${c.article_id}','${c.id}')"><textarea id="reply-text-${c.id}" rows="2" maxlength="2000" required placeholder="Votre réponse…"></textarea><button class="button button-primary small-button">Envoyer</button></form>`:""}${replies.map(r=>`<div class="reply"><div class="comment-author">${esc(r.author_name)}</div><div class="comment-text">${esc(r.body)}</div>${isAdmin()?`<button class="text-button" onclick="deleteComment('${r.id}')">Supprimer</button>`:""}</div>`).join("")}</div>`;
+  return `<div class="comment"><div>${authorHTML(c)}<span class="comment-date">${dateLabel(c.created_at)}</span></div><div class="comment-text">${esc(c.body)}</div>${isMember()?`<div class="comment-actions"><button class="text-button" onclick="showReply('${c.id}')">Répondre</button>${isAdmin()?`<button class="text-button" onclick="deleteComment('${c.id}')">Supprimer</button>`:""}</div><form id="reply-form-${c.id}" class="comment-form hidden" onsubmit="addReply(event,'${c.article_id}','${c.id}')"><textarea id="reply-text-${c.id}" rows="2" maxlength="2000" required placeholder="Votre réponse…"></textarea><button class="button button-primary small-button">Envoyer</button></form>`:""}${replies.map(r=>`<div class="reply"><div>${authorHTML(r)}</div><div class="comment-text">${esc(r.body)}</div>${isAdmin()?`<button class="text-button" onclick="deleteComment('${r.id}')">Supprimer</button>`:""}</div>`).join("")}</div>`;
 }
 window.showReply=id=>$(`reply-form-${id}`).classList.toggle("hidden");
 window.addComment=async(e,articleId)=>{e.preventDefault();if(!ensureUser())return;const body=$(`new-comment-${articleId}`).value.trim();if(!body)return;const {error}=await sb.from("comments").insert({article_id:articleId,author_id:currentUser.id,author_name:currentProfile.nickname,body});if(error)toast(error.message);else{toast("Commentaire publié.");loadArticles()}};
