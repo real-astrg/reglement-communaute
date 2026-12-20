@@ -1,4 +1,4 @@
-/* Brain Not Found : panel d'administration (statistiques, gestion des membres, journal des mutes, bloc-notes).
+/* Brain Not Found : panel d'administration (statistiques, gestion des membres, journal des mutes, bloc-notes, invitations).
    Les données et les actions ne sont permises qu'à un administrateur : c'est le serveur qui l'impose.
    Note : une requête renvoie au plus 1000 lignes ; c'est largement suffisant pour une petite communauté. */
 let adminData = null;
@@ -6,7 +6,7 @@ const MUTE_COLUMNS="id,member_id,reason,muted_on,created_by,created_at";
 const openJournals=new Set(); /* membres dont le journal de mutes est déplié */
 
 function showTab(name){
-  ["stats","members","notes"].forEach(t=>{
+  ["stats","members","notes","invites"].forEach(t=>{
     $("panel-"+t).classList.toggle("hidden",t!==name);
     $("tab-"+t).classList.toggle("active",t===name);
   });
@@ -37,6 +37,7 @@ async function loadAdminData(){
   renderStats();
   renderMembers();
   await loadNotes();
+  await loadInvitations();
 }
 
 function renderStats(){
@@ -94,6 +95,7 @@ function memberCard(p,commentsBy,votesBy,mutesBy){
     `<button class="text-button" type="button" data-action="rename" data-id="${p.id}">Renommer</button>`,
     `<button class="text-button" type="button" data-action="verify" data-id="${p.id}">${p.verified?"Retirer « vérifié »":"Marquer vérifié"}</button>`,
     `<button class="text-button" type="button" data-action="mutes" data-id="${p.id}">${openJournals.has(p.id)?"Masquer le journal":"Journal des mutes"}</button>`,
+    isSelf?"":`<button class="text-button" type="button" data-action="reset-link" data-id="${p.id}">Lien de réinitialisation</button>`,
     isSelf?"":`<button class="text-button" type="button" data-action="role" data-id="${p.id}">${isAdminProfile?"Rétrograder":"Promouvoir admin"}</button>`,
     (isSelf||isAdminProfile)?"":`<button class="text-button danger" type="button" data-action="delete" data-id="${p.id}">Supprimer</button>`
   ].join("");
@@ -227,6 +229,7 @@ $("members-list").addEventListener("click",e=>{
   else if(action==="delete")deleteMember(p);
   else if(action==="mutes")toggleJournal(p);
   else if(action==="mute-add")addMute(p,button.closest(".mute-journal"),button);
+  else if(action==="reset-link")createInvitation(null,p.id,p.nickname);
 });
 
 /* Touche Entrée dans le champ « motif » = bouton Ajouter */
@@ -388,9 +391,100 @@ $("notes-list").addEventListener("click",e=>{
 $("note-cancel").addEventListener("click",resetNoteForm);
 $("note-filter").addEventListener("change",renderNotes);
 
+/* ---- Invitations : liens personnels à usage unique ----
+   Le secret du lien n'est affiché qu'une fois (au moment de la création) : la base ne garde que son empreinte.
+   Les fonctions SQL vérifient côté serveur que la personne est administrateur. */
+let invitations=[];
+
+const INVITE_STATUS={pending:"En attente",used:"Utilisé",revoked:"Révoqué",expired:"Expiré"};
+
+function inviteLinkFor(token){
+  return new URL("invitation.html",location.href).href.split("#")[0]+"#"+token;
+}
+
+async function loadInvitations(){
+  $("invites-error").textContent="";
+  const {data,error}=await sb.rpc("admin_list_invitations");
+  if(error){
+    invitations=[];
+    $("invites-error").textContent="Impossible de charger les invitations : "+error.message;
+  }else{
+    invitations=data||[];
+  }
+  renderInvitations();
+}
+
+function renderInvitations(){
+  $("invites-count").textContent=`${invitations.length} lien(s)`;
+  $("invites-list").innerHTML=invitations.map(i=>{
+    const kind=i.member_id?"Réinitialisation":"Nouveau membre";
+    const when=i.status==="pending"?"valable jusqu'au "+frDate(i.expires_at):"créé le "+frDate(i.created_at);
+    const by=i.created_by_nickname?" · par "+esc(i.created_by_nickname):"";
+    const revoke=i.status==="pending"?`<button class="text-button danger" type="button" data-action="revoke" data-id="${esc(i.id)}">Révoquer</button>`:"";
+    return `<div class="invite-item"><div class="invite-item-main"><span class="member-name">${esc(i.nickname)}</span> <span class="role-tag">${kind}</span> <span class="invite-status ${esc(i.status)}">${esc(INVITE_STATUS[i.status]||i.status)}</span><div class="muted">${when}${by}</div></div>${revoke}</div>`;
+  }).join("")||'<p class="muted">Aucun lien créé pour le moment.</p>';
+}
+
+async function createInvitation(nickname,memberId,label){
+  if(!isAdmin()||!ensureUser())return;
+  const button=$("invite-create");
+  button.disabled=true;
+  try{
+    const {data,error}=await sb.rpc("admin_create_invitation",{p_nickname:nickname,p_member_id:memberId,p_days:7});
+    if(error)return toast(error.message);
+    if(typeof data!=="string"||!/^[0-9a-f]{64}$/.test(data))return toast("Réponse inattendue du serveur.");
+    $("invite-result-title").textContent=memberId?`Lien de réinitialisation pour « ${label} »`:`Lien d'invitation pour « ${label} »`;
+    $("invite-link").value=inviteLinkFor(data);
+    $("invite-result").classList.remove("hidden");
+    showTab("invites");
+    $("invite-link").focus();
+    $("invite-link").select();
+    toast("Lien créé. Copiez-le maintenant.");
+    await loadInvitations();
+  }finally{
+    button.disabled=false;
+  }
+}
+
+async function revokeInvitation(id){
+  const i=invitations.find(x=>x.id===id);
+  if(!i)return;
+  if(!confirm(`Révoquer le lien destiné à « ${i.nickname} » ?\n\nIl ne fonctionnera plus.`))return;
+  const {error}=await sb.rpc("admin_revoke_invitation",{p_id:id});
+  if(error)return toast(error.message);
+  toast("Lien révoqué.");
+  await loadInvitations();
+}
+
+$("invite-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const nickname=$("invite-nickname").value.trim();
+  if(nickname.length<2||nickname.length>32||/[<>]/.test(nickname))return toast("Pseudonyme invalide (2 à 32 caractères, sans < ni >).");
+  createInvitation(nickname,null,nickname).then(()=>{if($("invite-link").value)$("invite-nickname").value=""});
+});
+
+$("invite-copy").addEventListener("click",async()=>{
+  const value=$("invite-link").value;
+  if(!value)return;
+  try{
+    await navigator.clipboard.writeText(value);
+    toast("Lien copié.");
+  }catch(err){
+    $("invite-link").select();
+    toast("Copie impossible : le lien est sélectionné, faites Ctrl+C.");
+  }
+});
+
+$("invites-list").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-action]");
+  if(!button||!isAdmin())return;
+  if(button.dataset.action==="revoke")revokeInvitation(button.dataset.id);
+});
+
 $("tab-stats").addEventListener("click",()=>showTab("stats"));
 $("tab-members").addEventListener("click",()=>showTab("members"));
 $("tab-notes").addEventListener("click",()=>showTab("notes"));
+$("tab-invites").addEventListener("click",()=>showTab("invites"));
 $("refresh").addEventListener("click",()=>{if(isAdmin())loadAdminData()});
 $("member-search").addEventListener("input",()=>{if(adminData)renderMembers()});
 
@@ -407,6 +501,10 @@ window.pageRefresh=()=>{
     adminNotes=[];
     resetNoteForm();
     $("notes-list").innerHTML="";
+    invitations=[];
+    $("invites-list").innerHTML="";
+    $("invite-link").value="";
+    $("invite-result").classList.add("hidden");
     $("admin-gate-text").textContent="Cette page est réservée aux administrateurs. Connectez-vous avec « Accès admin » en bas de page.";
   }
 };
