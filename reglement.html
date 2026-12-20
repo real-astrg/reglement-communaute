@@ -49,6 +49,12 @@
             <input id="poll-title" maxlength="180" placeholder="Ex. : Faut-il ajouter une règle sur… ?">
             <label>Choix proposés (un par ligne)</label>
             <textarea id="poll-options" rows="3" placeholder="Oui&#10;Non&#10;Sans avis"></textarea>
+            <label for="poll-results-mode">Affichage des résultats</label>
+            <select id="poll-results-mode">
+              <option value="after_vote" selected>Visibles après le vote</option>
+              <option value="after_close">Masqués jusqu'à la clôture</option>
+              <option value="always">Toujours visibles</option>
+            </select>
             <button id="poll-create" class="button button-primary">Créer le vote</button>
           </div>
         </section>
@@ -57,6 +63,6 @@
   </main>
 
   <script src="common.js?v=7"></script>
-  <script src="reglement.js?v=7"></script>
+  <script src="reglement.js?v=8"></script>
 </body>
 </html>
