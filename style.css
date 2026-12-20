@@ -71,3 +71,20 @@ a.module-card:hover{transform:translateY(-2px);border-color:#c5d3e4}
 .profile-badge-line .verified-tag{margin-left:0;font-size:12px;padding:3px 10px}
 a.comment-author{text-decoration:none}
 a.comment-author:hover{text-decoration:underline;color:var(--blue)}
+.invite-card{max-width:520px;margin:28px auto;padding:30px 28px}
+.invite-title{font-size:24px;margin:6px 0 10px;color:var(--navy);overflow-wrap:anywhere}
+.invite-card label,.invite-form label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+.invite-card input,.invite-form input,.invite-link-row input{width:100%;border:1px solid #dce3eb;border-radius:8px;padding:11px;font:inherit;font-size:14px;background:white;color:var(--ink)}
+.invite-card a.button{display:inline-block;text-decoration:none}
+.back-link-inline{color:var(--blue);font-size:13px}
+.invite-form-row,.invite-link-row{display:flex;gap:8px;align-items:stretch}
+.invite-form-row input,.invite-link-row input{flex:1;min-width:0}
+.invite-form-row .button,.invite-link-row .button{flex:0 0 auto}
+.invite-result{margin:16px 0;padding:14px 16px;background:#f0f5fb;border:1px solid #e1eaf5;border-radius:10px}
+.invite-result p{margin:6px 0 10px}
+.invite-list-title{font-size:14px;margin:22px 0 6px}
+.invite-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.invite-item-main{min-width:0}
+.invite-status{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:20px;background:#f1f4f7;color:#718096;font-size:10px;font-weight:800}
+.invite-status.pending{background:#e6f4ee;color:var(--green)}
+.invite-status.revoked,.invite-status.expired{background:#fdecea;color:#b42318}
