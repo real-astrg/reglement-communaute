@@ -33,21 +33,95 @@ window.addReply=async(e,articleId,parentId)=>{e.preventDefault();if(!ensureUser(
 window.deleteComment=async(id)=>{if(!isAdmin()||!confirm("Supprimer ce commentaire ?"))return;const {error}=await sb.from("comments").delete().eq("id",id);if(error)toast(error.message);else{toast("Commentaire supprimé.");loadArticles()}};
 window.saveArticle=async(id)=>{if(!isAdmin())return;const title=$(`title-${id}`).value.trim(),body=$(`body-${id}`).value.trim();const {error}=await sb.from("articles").update({title,body}).eq("id",id);if(error)toast(error.message);else{toast("Article mis à jour.");loadArticles()}};
 
+/* ---- Sondages ----
+   Les résultats détaillés ne sont renvoyés par le serveur (fonction poll_overview) que si le réglage du sondage
+   le permet : l'interface ne fait qu'afficher ce qu'elle reçoit. Le vote passe par la fonction cast_vote. */
+const RESULTS_MODES={
+  after_vote:"Résultats visibles après le vote",
+  after_close:"Résultats masqués jusqu'à la clôture",
+  always:"Résultats toujours visibles"
+};
+
+function pollErrorHTML(message){
+  return `<p class="error">${esc(message)}</p><button class="button small-button" type="button" onclick="loadPolls()">Réessayer</button>`;
+}
+
 async function loadPolls(){
   if(!sb){$("polls").innerHTML='<p class="muted">Les votes apparaîtront après configuration.</p>';return}
-  const {data:polls,error}=await sb.from("polls").select("id,question,options,active,created_at").order("created_at",{ascending:false});
-  if(error){$("polls").innerHTML=`<p class="error">${esc(error.message)}</p>`;return}
-  if(!polls?.length){$("polls").innerHTML='<p class="muted">Aucun vote proposé pour le moment.</p>';return}
-  const {data:responses}=await sb.from("poll_responses").select("poll_id,option_index,user_id");
-  const all=responses||[];
+  const [pollsRes,overviewRes]=await Promise.all([
+    sb.from("polls").select("id,question,options,active,created_at,results_mode").order("created_at",{ascending:false}),
+    sb.rpc("poll_overview")
+  ]);
+  if(pollsRes.error||overviewRes.error){
+    $("polls").innerHTML=pollErrorHTML("Impossible de charger les votes pour le moment. Vérifiez votre connexion, puis réessayez.");
+    return;
+  }
+  const polls=pollsRes.data||[];
+  if(!polls.length){$("polls").innerHTML='<p class="muted">Aucun vote proposé pour le moment.</p>';return}
+  const overview={};
+  (overviewRes.data||[]).forEach(o=>{overview[o.poll_id]=o});
   $("polls").innerHTML=polls.map(p=>{
-    const rs=all.filter(r=>r.poll_id===p.id),mine=rs.find(r=>r.user_id===currentUser?.id),total=rs.length;
-    return `<div class="poll"><h3>${esc(p.question)}</h3>${p.options.map((opt,i)=>{const count=rs.filter(r=>r.option_index===i).length;return `<label class="poll-option"><input type="radio" name="poll-${p.id}" value="${i}" ${mine?.option_index===i?"checked":""} ${!isMember()||!p.active||mine?"disabled":""}><span>${esc(opt)}</span>${mine||!p.active?`<span class="poll-results"><span style="width:${total?count/total*100:0}%"></span></span><span>${count}</span>`:""}</label>`}).join("")}${isMember()&&p.active&&!mine?`<button class="button button-primary small-button" onclick="castVote('${p.id}')">Voter</button>`:""}<div class="poll-meta">${total} vote(s) · ${p.active?"Vote ouvert":"Vote clôturé"}${mine?" · Vous avez voté":""}</div>${isAdmin()?`<button class="text-button" onclick="togglePoll('${p.id}',${!p.active})">${p.active?"Clôturer":"Rouvrir"} le vote</button>`:""}</div>`;
+    const o=overview[p.id]||{};
+    const total=o.total||0;
+    const counts=Array.isArray(o.counts)?o.counts:null;
+    const mine=(o.my_option===null||o.my_option===undefined)?null:o.my_option;
+    const voted=mine!==null;
+    const mode=RESULTS_MODES[p.results_mode]?p.results_mode:"after_vote";
+    const options=p.options.map((opt,i)=>{
+      const count=counts?(counts[i]||0):0;
+      const pct=total?Math.round(count/total*100):0;
+      const results=counts?`<span class="poll-results"><span style="width:${total?count/total*100:0}%"></span></span><span>${count} · ${pct} %</span>`:"";
+      return `<label class="poll-option"><input type="radio" name="poll-${p.id}" value="${i}" ${mine===i?"checked":""} ${!isMember()||!p.active||voted?"disabled":""}><span>${esc(opt)}</span>${results}</label>`;
+    }).join("");
+    const hint=counts?"":`<div class="poll-meta">${mode==="after_close"?"Les résultats seront dévoilés à la clôture du vote.":"Les résultats seront visibles après votre vote."}</div>`;
+    const voteButton=isMember()&&p.active&&!voted?`<button class="button button-primary small-button" onclick="castVote('${p.id}',this)">Voter</button>`:"";
+    const adminTools=isAdmin()
+      ? `<div class="poll-admin"><button class="text-button" onclick="togglePoll('${p.id}',${!p.active})">${p.active?"Clôturer":"Rouvrir"} le vote</button> <select class="poll-mode" style="margin-left:8px;font-size:11px" aria-label="Affichage des résultats" onchange="setResultsMode('${p.id}',this.value)">${Object.entries(RESULTS_MODES).map(([k,label])=>`<option value="${k}" ${k===mode?"selected":""}>${esc(label)}</option>`).join("")}</select></div>`
+      : "";
+    return `<div class="poll"><h3>${esc(p.question)}</h3>${options}${voteButton}<div class="poll-meta">${total} vote(s) · ${p.active?"Vote ouvert":"Vote clôturé"}${voted?" · Vous avez voté":""}</div>${hint}${adminTools}</div>`;
   }).join("");
 }
-window.castVote=async(id)=>{if(!ensureUser())return;const selected=document.querySelector(`input[name="poll-${id}"]:checked`);if(!selected)return toast("Choisissez une réponse.");const {error}=await sb.from("poll_responses").insert({poll_id:id,user_id:currentUser.id,option_index:Number(selected.value)});if(error)toast(error.message);else{toast("Vote enregistré.");loadPolls()}};
+
+function voteErrorMessage(error){
+  if(!error.code&&/fetch|network|load failed/i.test(error.message||""))return "Connexion impossible : vérifiez votre réseau, puis réessayez.";
+  return error.message||"Le vote n'a pas pu être enregistré.";
+}
+
+window.castVote=async(id,button)=>{
+  if(!ensureUser())return;
+  const selected=document.querySelector(`input[name="poll-${id}"]:checked`);
+  if(!selected)return toast("Choisissez une réponse.");
+  if(button)button.disabled=true;
+  try{
+    const {error}=await sb.rpc("cast_vote",{p_poll_id:id,p_option:Number(selected.value)});
+    if(error){
+      toast(voteErrorMessage(error));
+      if(error.code)await loadPolls(); /* le sondage a changé (clos, supprimé, déjà voté) : on rafraîchit */
+      return;
+    }
+    toast("Vote enregistré.");
+    await loadPolls();
+  }finally{
+    if(button)button.disabled=false;
+  }
+};
 window.togglePoll=async(id,active)=>{if(!isAdmin())return;const {error}=await sb.from("polls").update({active}).eq("id",id);if(error)toast(error.message);else loadPolls()};
-$("poll-create").addEventListener("click",async()=>{if(!isAdmin())return;const question=$("poll-title").value.trim(),options=$("poll-options").value.split("\n").map(x=>x.trim()).filter(Boolean);if(!question||options.length<2)return toast("Ajoutez une question et au moins deux choix.");const {error}=await sb.from("polls").insert({question,options,created_by:currentUser.id});if(error)toast(error.message);else{$("poll-title").value="";$("poll-options").value="";toast("Vote créé.");loadPolls()}});
+window.setResultsMode=async(id,value)=>{
+  if(!isAdmin())return;
+  if(!RESULTS_MODES[value])return;
+  const {error}=await sb.from("polls").update({results_mode:value}).eq("id",id);
+  if(error)toast(error.message);else{toast("Affichage des résultats modifié.");loadPolls()}
+};
+$("poll-create").addEventListener("click",async()=>{
+  if(!isAdmin())return;
+  const question=$("poll-title").value.trim(),options=$("poll-options").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const results_mode=$("poll-results-mode").value;
+  if(!question||options.length<2)return toast("Ajoutez une question et au moins deux choix.");
+  if(!RESULTS_MODES[results_mode])return toast("Choisissez l'affichage des résultats.");
+  const {error}=await sb.from("polls").insert({question,options,results_mode,created_by:currentUser.id});
+  if(error)toast(error.message);
+  else{$("poll-title").value="";$("poll-options").value="";$("poll-results-mode").value="after_vote";toast("Vote créé.");loadPolls()}
+});
 
 /* Redessine la page après une connexion ou une déconnexion (appelé par common.js). */
 window.pageRefresh=()=>{renderAdminTools();loadArticles();loadPolls()};
