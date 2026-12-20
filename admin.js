@@ -19,7 +19,7 @@ async function loadAdminData(){
   const [profiles,comments,votes,polls,articles,mutes]=await Promise.all([
     sb.from("profiles").select("id,nickname,role,created_at,verified").order("created_at",{ascending:false}),
     sb.from("comments").select("id,article_id,author_id,parent_id,created_at"),
-    sb.from("poll_responses").select("poll_id,user_id"),
+    sb.rpc("admin_vote_stats"),
     sb.from("polls").select("id,active"),
     sb.from("articles").select("id,number,title").order("number"),
     sb.from("member_mutes").select(MUTE_COLUMNS).order("muted_on",{ascending:false}).order("created_at",{ascending:false})
@@ -55,7 +55,7 @@ function renderStats(){
     [recent,"Commentaires (7 derniers jours)"],
     [open,"Sondages ouverts"],
     [d.polls.length-open,"Sondages clos"],
-    [d.votes.length,"Votes enregistrés"]
+    [d.votes.reduce((n,v)=>n+v.votes,0),"Votes enregistrés"]
   ];
   $("stat-cards").innerHTML=cards.map(([value,label])=>`<div class="stat-card"><div class="stat-value">${value}</div><div class="stat-label">${esc(label)}</div></div>`).join("");
   $("stat-articles").innerHTML=d.articles.map(a=>{
@@ -107,7 +107,7 @@ function renderMembers(){
   const query=$("member-search").value.trim().toLowerCase();
   const commentsBy={},votesBy={},mutesBy={};
   d.comments.forEach(c=>{commentsBy[c.author_id]=(commentsBy[c.author_id]||0)+1});
-  d.votes.forEach(v=>{votesBy[v.user_id]=(votesBy[v.user_id]||0)+1});
+  d.votes.forEach(v=>{votesBy[v.user_id]=v.votes});
   d.mutes.forEach(m=>{(mutesBy[m.member_id]=mutesBy[m.member_id]||[]).push(m)});
   const rows=d.profiles.filter(p=>!query||String(p.nickname).toLowerCase().includes(query));
   $("members-count").textContent=`${rows.length} / ${d.profiles.length} profil(s)`;
@@ -158,7 +158,7 @@ async function deleteMember(p){
     d.comments.forEach(c=>{if(c.parent_id&&doomed.has(c.parent_id)&&!doomed.has(c.id)){doomed.add(c.id);grew=true}});
   }
   const others=doomed.size-own.length;
-  const votes=d.votes.filter(v=>v.user_id===p.id).length;
+  const votes=(d.votes.find(v=>v.user_id===p.id)||{votes:0}).votes;
   const mutes=d.mutes.filter(m=>m.member_id===p.id).length;
   const typed=prompt(
     `Supprimer définitivement « ${p.nickname} » ?\n\nCela efface aussi :\n- ${own.length} commentaire(s) écrit(s) par ce membre`
