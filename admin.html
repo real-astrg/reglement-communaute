@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#17243a">
   <meta name="robots" content="noindex">
   <title>Administration · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -30,6 +30,7 @@
         <button id="tab-stats" class="tab active" type="button">Statistiques</button>
         <button id="tab-members" class="tab" type="button">Membres</button>
         <button id="tab-notes" class="tab" type="button">Notes</button>
+        <button id="tab-invites" class="tab" type="button">Invitations</button>
         <button id="refresh" class="text-button" type="button">Actualiser</button>
       </div>
       <p id="stats-error" class="error" role="alert"></p>
@@ -85,10 +86,36 @@
         </select>
         <div id="notes-list"></div>
       </section>
+
+      <section id="panel-invites" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Invitations</h2></div><span id="invites-count" class="lock-label"></span></div>
+        <p class="muted">Un lien personnel permet à une seule personne de créer son compte (pseudonyme fixé par vous, badge « vérifié » automatique). Il est valable <strong>7 jours</strong> et ne fonctionne qu'<strong>une fois</strong>. Envoyez-le en privé. Pour un mot de passe oublié, utilisez « Lien de réinitialisation » dans l'onglet Membres.</p>
+        <p id="invites-error" class="error" role="alert"></p>
+
+        <form id="invite-form" class="invite-form" autocomplete="off">
+          <label for="invite-nickname">Pseudonyme du nouveau membre</label>
+          <div class="invite-form-row">
+            <input id="invite-nickname" type="text" minlength="2" maxlength="32" required placeholder="Pseudonyme choisi pour cette personne">
+            <button id="invite-create" class="button button-primary small-button" type="submit">Créer le lien</button>
+          </div>
+        </form>
+
+        <div id="invite-result" class="invite-result hidden">
+          <strong id="invite-result-title"></strong>
+          <p class="muted">Copiez ce lien maintenant et envoyez-le en privé. Il ne pourra plus être affiché ensuite : en cas de perte, révoquez-le et créez-en un autre.</p>
+          <div class="invite-link-row">
+            <input id="invite-link" type="text" readonly aria-label="Lien d'invitation">
+            <button id="invite-copy" class="button button-primary small-button" type="button">Copier</button>
+          </div>
+        </div>
+
+        <h3 class="invite-list-title">Liens créés</h3>
+        <div id="invites-list"></div>
+      </section>
     </div>
   </main>
 
   <script src="common.js?v=6"></script>
-  <script src="admin.js?v=6"></script>
+  <script src="admin.js?v=8"></script>
 </body>
 </html>
