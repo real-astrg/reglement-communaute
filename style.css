@@ -69,3 +69,5 @@ a.module-card:hover{transform:translateY(-2px);border-color:#c5d3e4}
 .profile-name{font-size:24px;margin:0 0 8px;color:var(--navy);overflow-wrap:anywhere}
 .profile-badge-line{margin:0 0 10px}
 .profile-badge-line .verified-tag{margin-left:0;font-size:12px;padding:3px 10px}
+a.comment-author{text-decoration:none}
+a.comment-author:hover{text-decoration:underline;color:var(--blue)}
