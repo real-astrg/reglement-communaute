@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17243a">
   <title>Règlement · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -43,26 +43,13 @@
         <section id="polls-section" class="panel polls-panel">
           <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PARTICIPATION</div><h2>Votes de la communauté</h2></div><span class="lock-label">Création réservée aux admins</span></div>
           <div id="polls"><p class="muted">Chargement des votes…</p></div>
-          <div id="admin-poll-form" class="admin-form hidden">
-            <h3>Créer un vote</h3>
-            <label for="poll-title">Question</label>
-            <input id="poll-title" maxlength="180" placeholder="Ex. : Faut-il ajouter une règle sur… ?">
-            <label>Choix proposés (un par ligne)</label>
-            <textarea id="poll-options" rows="3" placeholder="Oui&#10;Non&#10;Sans avis"></textarea>
-            <label for="poll-results-mode">Affichage des résultats</label>
-            <select id="poll-results-mode">
-              <option value="after_vote" selected>Visibles après le vote</option>
-              <option value="after_close">Masqués jusqu'à la clôture</option>
-              <option value="always">Toujours visibles</option>
-            </select>
-            <button id="poll-create" class="button button-primary">Créer le vote</button>
-          </div>
+          <p id="admin-poll-link" class="muted hidden">Pour créer ou modifier un sondage, utilisez l'onglet « Sondages » du <a href="admin.html">panel d'administration</a>.</p>
         </section>
       </section>
     </div>
   </main>
 
   <script src="common.js?v=7"></script>
-  <script src="reglement.js?v=8"></script>
+  <script src="reglement.js?v=9"></script>
 </body>
 </html>
