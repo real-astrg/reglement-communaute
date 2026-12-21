@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#17243a">
   <meta name="robots" content="noindex">
   <title>Administration · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -31,6 +31,7 @@
         <button id="tab-members" class="tab" type="button">Membres</button>
         <button id="tab-notes" class="tab" type="button">Notes</button>
         <button id="tab-invites" class="tab" type="button">Invitations</button>
+        <button id="tab-polls" class="tab" type="button">Sondages</button>
         <button id="refresh" class="text-button" type="button">Actualiser</button>
       </div>
       <p id="stats-error" class="error" role="alert"></p>
@@ -112,10 +113,49 @@
         <h3 class="invite-list-title">Liens créés</h3>
         <div id="invites-list"></div>
       </section>
+
+      <section id="panel-polls" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PARTICIPATION</div><h2>Sondages</h2></div><span id="polls-count" class="lock-label"></span></div>
+        <p class="muted">Créez, modifiez ou supprimez les sondages. Un <strong>brouillon</strong> n'est visible que par les administrateurs jusqu'à sa publication. Une <strong>date de fin</strong> ferme le sondage automatiquement. Les votes sont anonymes : vous voyez les totaux, jamais qui a voté quoi.</p>
+        <p id="polls-error" class="error" role="alert"></p>
+
+        <form id="poll-form" class="poll-form" autocomplete="off">
+          <h3 id="poll-form-title">Nouveau sondage</h3>
+          <label for="pf-question">Question</label>
+          <input id="pf-question" type="text" maxlength="180" required placeholder="Ex. : Faut-il ajouter une règle sur… ?">
+          <label for="pf-description">Description (facultative)</label>
+          <textarea id="pf-description" rows="3" maxlength="1000" placeholder="Un peu de contexte pour aider à voter"></textarea>
+          <label for="pf-options">Choix proposés (un par ligne, de 2 à 8)</label>
+          <textarea id="pf-options" rows="4" required placeholder="Oui&#10;Non&#10;Sans avis"></textarea>
+          <p id="pf-options-note" class="muted hidden">Les choix ne peuvent plus être modifiés : ce sondage a déjà reçu des votes. Dupliquez-le pour repartir sur de nouveaux choix.</p>
+          <div class="poll-form-row">
+            <div>
+              <label for="pf-ends">Date de fin (facultative)</label>
+              <input id="pf-ends" type="datetime-local">
+            </div>
+            <div>
+              <label for="pf-mode">Affichage des résultats</label>
+              <select id="pf-mode">
+                <option value="after_vote" selected>Visibles après le vote</option>
+                <option value="after_close">Masqués jusqu'à la clôture</option>
+                <option value="always">Toujours visibles</option>
+              </select>
+            </div>
+          </div>
+          <label class="poll-form-check"><input id="pf-draft" type="checkbox"> Enregistrer comme brouillon (non visible par les membres)</label>
+          <div class="notes-form-buttons">
+            <button id="pf-save" class="button button-primary small-button" type="submit">Enregistrer</button>
+            <button id="pf-cancel" class="button small-button notes-cancel hidden" type="button">Annuler</button>
+          </div>
+        </form>
+
+        <h3 class="invite-list-title">Sondages</h3>
+        <div id="polls-admin-list"></div>
+      </section>
     </div>
   </main>
 
   <script src="common.js?v=6"></script>
-  <script src="admin.js?v=9"></script>
+  <script src="admin.js?v=10"></script>
 </body>
 </html>
