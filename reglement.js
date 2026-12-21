@@ -2,7 +2,7 @@
 let articleCache = [];
 
 function dateLabel(value){return new Date(value).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})}
-function renderAdminTools(){$("admin-poll-form").classList.toggle("hidden",!isAdmin())}
+function renderAdminTools(){$("admin-poll-link").classList.toggle("hidden",!isAdmin())}
 /* Pseudonyme d'un commentaire : lien vers le profil public (identifiant dans la partie #). */
 function authorHTML(c){
   const name=esc(c.author_name);
@@ -35,12 +35,19 @@ window.saveArticle=async(id)=>{if(!isAdmin())return;const title=$(`title-${id}`)
 
 /* ---- Sondages ----
    Les résultats détaillés ne sont renvoyés par le serveur (fonction poll_overview) que si le réglage du sondage
-   le permet : l'interface ne fait qu'afficher ce qu'elle reçoit. Le vote passe par la fonction cast_vote. */
+   le permet : l'interface ne fait qu'afficher ce qu'elle reçoit. Le vote passe par la fonction cast_vote.
+   Un sondage est "ouvert" s'il est actif ET que sa date de fin (facultative) n'est pas passée : le serveur applique
+   la même règle. La création et la modification se font dans l'onglet "Sondages" du panel d'administration. */
 const RESULTS_MODES={
   after_vote:"Résultats visibles après le vote",
   after_close:"Résultats masqués jusqu'à la clôture",
   always:"Résultats toujours visibles"
 };
+let pollCache=[];
+
+function pollEnded(p){return !!p.ends_at&&new Date(p.ends_at).getTime()<=Date.now()}
+function pollOpen(p){return p.active&&!pollEnded(p)}
+function pollDateTime(value){return new Date(value).toLocaleString("fr-FR",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}
 
 function pollErrorHTML(message){
   return `<p class="error">${esc(message)}</p><button class="button small-button" type="button" onclick="loadPolls()">Réessayer</button>`;
@@ -49,14 +56,15 @@ function pollErrorHTML(message){
 async function loadPolls(){
   if(!sb){$("polls").innerHTML='<p class="muted">Les votes apparaîtront après configuration.</p>';return}
   const [pollsRes,overviewRes]=await Promise.all([
-    sb.from("polls").select("id,question,options,active,created_at,results_mode").order("created_at",{ascending:false}),
+    sb.from("polls").select("id,question,description,options,active,draft,ends_at,created_at,results_mode").order("created_at",{ascending:false}),
     sb.rpc("poll_overview")
   ]);
   if(pollsRes.error||overviewRes.error){
     $("polls").innerHTML=pollErrorHTML("Impossible de charger les votes pour le moment. Vérifiez votre connexion, puis réessayez.");
     return;
   }
-  const polls=pollsRes.data||[];
+  const polls=(pollsRes.data||[]).filter(p=>!p.draft); /* les brouillons se gèrent dans le panel d'administration */
+  pollCache=polls;
   if(!polls.length){$("polls").innerHTML='<p class="muted">Aucun vote proposé pour le moment.</p>';return}
   const overview={};
   (overviewRes.data||[]).forEach(o=>{overview[o.poll_id]=o});
@@ -66,19 +74,22 @@ async function loadPolls(){
     const counts=Array.isArray(o.counts)?o.counts:null;
     const mine=(o.my_option===null||o.my_option===undefined)?null:o.my_option;
     const voted=mine!==null;
+    const open=pollOpen(p);
     const mode=RESULTS_MODES[p.results_mode]?p.results_mode:"after_vote";
     const options=p.options.map((opt,i)=>{
       const count=counts?(counts[i]||0):0;
       const pct=total?Math.round(count/total*100):0;
       const results=counts?`<span class="poll-results"><span style="width:${total?count/total*100:0}%"></span></span><span>${count} · ${pct} %</span>`:"";
-      return `<label class="poll-option"><input type="radio" name="poll-${p.id}" value="${i}" ${mine===i?"checked":""} ${!isMember()||!p.active||voted?"disabled":""}><span>${esc(opt)}</span>${results}</label>`;
+      return `<label class="poll-option"><input type="radio" name="poll-${p.id}" value="${i}" ${mine===i?"checked":""} ${!isMember()||!open||voted?"disabled":""}><span>${esc(opt)}</span>${results}</label>`;
     }).join("");
+    const description=p.description?`<p class="poll-description">${esc(p.description)}</p>`:"";
+    const endLine=p.ends_at?` · ${open?"Se termine le ":"Clos le "}${esc(pollDateTime(p.ends_at))}`:"";
     const hint=counts?"":`<div class="poll-meta">${mode==="after_close"?"Les résultats seront dévoilés à la clôture du vote.":"Les résultats seront visibles après votre vote."}</div>`;
-    const voteButton=isMember()&&p.active&&!voted?`<button class="button button-primary small-button" onclick="castVote('${p.id}',this)">Voter</button>`:"";
+    const voteButton=isMember()&&open&&!voted?`<button class="button button-primary small-button" onclick="castVote('${p.id}',this)">Voter</button>`:"";
     const adminTools=isAdmin()
       ? `<div class="poll-admin"><button class="text-button" onclick="togglePoll('${p.id}',${!p.active})">${p.active?"Clôturer":"Rouvrir"} le vote</button> <select class="poll-mode" style="margin-left:8px;font-size:11px" aria-label="Affichage des résultats" onchange="setResultsMode('${p.id}',this.value)">${Object.entries(RESULTS_MODES).map(([k,label])=>`<option value="${k}" ${k===mode?"selected":""}>${esc(label)}</option>`).join("")}</select></div>`
       : "";
-    return `<div class="poll"><h3>${esc(p.question)}</h3>${options}${voteButton}<div class="poll-meta">${total} vote(s) · ${p.active?"Vote ouvert":"Vote clôturé"}${voted?" · Vous avez voté":""}</div>${hint}${adminTools}</div>`;
+    return `<div class="poll"><h3>${esc(p.question)}</h3>${description}${options}${voteButton}<div class="poll-meta">${total} vote(s) · ${open?"Vote ouvert":"Vote clôturé"}${voted?" · Vous avez voté":""}${endLine}</div>${hint}${adminTools}</div>`;
   }).join("");
 }
 
@@ -105,23 +116,20 @@ window.castVote=async(id,button)=>{
     if(button)button.disabled=false;
   }
 };
-window.togglePoll=async(id,active)=>{if(!isAdmin())return;const {error}=await sb.from("polls").update({active}).eq("id",id);if(error)toast(error.message);else loadPolls()};
+window.togglePoll=async(id,active)=>{
+  if(!isAdmin())return;
+  const p=pollCache.find(x=>x.id===id);
+  if(!active&&!confirm("Clôturer ce vote ?\n\nLes membres ne pourront plus voter et les résultats seront dévoilés."))return;
+  if(active&&p&&pollEnded(p))return toast("La date de fin est dépassée : modifiez-la d'abord dans le panel d'administration (onglet Sondages).");
+  const {error}=await sb.from("polls").update({active}).eq("id",id);
+  if(error)toast(error.message);else loadPolls();
+};
 window.setResultsMode=async(id,value)=>{
   if(!isAdmin())return;
   if(!RESULTS_MODES[value])return;
   const {error}=await sb.from("polls").update({results_mode:value}).eq("id",id);
   if(error)toast(error.message);else{toast("Affichage des résultats modifié.");loadPolls()}
 };
-$("poll-create").addEventListener("click",async()=>{
-  if(!isAdmin())return;
-  const question=$("poll-title").value.trim(),options=$("poll-options").value.split("\n").map(x=>x.trim()).filter(Boolean);
-  const results_mode=$("poll-results-mode").value;
-  if(!question||options.length<2)return toast("Ajoutez une question et au moins deux choix.");
-  if(!RESULTS_MODES[results_mode])return toast("Choisissez l'affichage des résultats.");
-  const {error}=await sb.from("polls").insert({question,options,results_mode,created_by:currentUser.id});
-  if(error)toast(error.message);
-  else{$("poll-title").value="";$("poll-options").value="";$("poll-results-mode").value="after_vote";toast("Vote créé.");loadPolls()}
-});
 
 /* Redessine la page après une connexion ou une déconnexion (appelé par common.js). */
 window.pageRefresh=()=>{renderAdminTools();loadArticles();loadPolls()};
