@@ -124,3 +124,19 @@ a.comment-author:hover{text-decoration:underline;color:var(--blue)}
 .invite-status{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:20px;background:#f1f4f7;color:#718096;font-size:10px;font-weight:800}
 .invite-status.pending{background:#e6f4ee;color:var(--green)}
 .invite-status.revoked,.invite-status.expired{background:#fdecea;color:#b42318}
+.poll-description{font-size:13px;color:#4b596b;margin:-4px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.poll-form{border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;background:#f9fbfd}
+.poll-form h3{margin:0 0 6px;font-size:15px}
+.poll-form label{display:block;font-size:12px;font-weight:700;margin:12px 0 5px}
+.poll-form input[type=text],.poll-form input[type=datetime-local],.poll-form textarea,.poll-form select{width:100%;border:1px solid #dce3eb;border-radius:8px;padding:10px;font:inherit;font-size:13px;background:white;color:var(--ink)}
+.poll-form textarea{resize:vertical}
+.poll-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.poll-form-check{display:flex!important;align-items:center;gap:8px;font-weight:600!important}
+.poll-form-check input{width:auto;accent-color:var(--navy)}
+.poll-form .notes-form-buttons{margin-top:14px}
+.poll-admin-item{padding:12px 0;border-bottom:1px solid var(--line)}
+.poll-admin-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.poll-state{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:20px;background:#f1f4f7;color:#718096;font-size:10px;font-weight:800}
+.poll-state.open{background:#e6f4ee;color:var(--green)}
+.poll-state.closed{background:#fdecea;color:#b42318}
+@media(max-width:650px){.poll-form-row{grid-template-columns:1fr}}
