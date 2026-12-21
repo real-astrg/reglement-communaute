@@ -1,4 +1,4 @@
-/* Brain Not Found : panel d'administration (statistiques, gestion des membres, journal des mutes, bloc-notes, invitations).
+/* Brain Not Found : panel d'administration (statistiques, gestion des membres, journal des mutes, bloc-notes, invitations, sondages).
    Les données et les actions ne sont permises qu'à un administrateur : c'est le serveur qui l'impose.
    Note : une requête renvoie au plus 1000 lignes ; c'est largement suffisant pour une petite communauté. */
 let adminData = null;
@@ -6,7 +6,7 @@ const MUTE_COLUMNS="id,member_id,reason,muted_on,created_by,created_at";
 const openJournals=new Set(); /* membres dont le journal de mutes est déplié */
 
 function showTab(name){
-  ["stats","members","notes","invites"].forEach(t=>{
+  ["stats","members","notes","invites","polls"].forEach(t=>{
     $("panel-"+t).classList.toggle("hidden",t!==name);
     $("tab-"+t).classList.toggle("active",t===name);
   });
@@ -20,7 +20,7 @@ async function loadAdminData(){
     sb.from("profiles").select("id,nickname,role,created_at,verified").order("created_at",{ascending:false}),
     sb.from("comments").select("id,article_id,author_id,parent_id,created_at"),
     sb.rpc("admin_vote_stats"),
-    sb.from("polls").select("id,active"),
+    sb.from("polls").select("id,active,draft,ends_at"),
     sb.from("articles").select("id,number,title").order("number"),
     sb.from("member_mutes").select(MUTE_COLUMNS).order("muted_on",{ascending:false}).order("created_at",{ascending:false})
   ]);
@@ -38,6 +38,7 @@ async function loadAdminData(){
   renderMembers();
   await loadNotes();
   await loadInvitations();
+  await loadAdminPolls();
 }
 
 function renderStats(){
@@ -46,7 +47,8 @@ function renderStats(){
   const admins=d.profiles.filter(p=>p.role==="admin").length;
   const verified=d.profiles.filter(p=>p.verified).length;
   const recent=d.comments.filter(c=>new Date(c.created_at).getTime()>=weekAgo).length;
-  const open=d.polls.filter(p=>p.active).length;
+  const live=d.polls.filter(p=>!p.draft);
+  const open=live.filter(p=>p.active&&!(p.ends_at&&new Date(p.ends_at).getTime()<=Date.now())).length;
   const cards=[
     [d.profiles.length,"Profils inscrits"],
     [verified,"Profils vérifiés"],
@@ -54,7 +56,7 @@ function renderStats(){
     [d.comments.length,"Commentaires"],
     [recent,"Commentaires (7 derniers jours)"],
     [open,"Sondages ouverts"],
-    [d.polls.length-open,"Sondages clos"],
+    [live.length-open,"Sondages clos"],
     [d.votes.reduce((n,v)=>n+v.votes,0),"Votes enregistrés"]
   ];
   $("stat-cards").innerHTML=cards.map(([value,label])=>`<div class="stat-card"><div class="stat-value">${value}</div><div class="stat-label">${esc(label)}</div></div>`).join("");
@@ -481,10 +483,204 @@ $("invites-list").addEventListener("click",e=>{
   if(button.dataset.action==="revoke")revokeInvitation(button.dataset.id);
 });
 
+/* ---- Sondages : création, modification, brouillons, duplication, suppression ----
+   Les droits sont imposés par le serveur (règles de sécurité) ; un garde-fou en base interdit de modifier
+   les choix d'un sondage qui a déjà reçu des votes. */
+const POLL_MODE_LABELS={after_vote:"Visibles après le vote",after_close:"Masqués jusqu'à la clôture",always:"Toujours visibles"};
+const POLL_STATE_LABELS={draft:"Brouillon",open:"Ouvert",closed:"Clos"};
+let adminPolls=[];
+let pollOverview={};
+let editingPollId=null;
+
+function pollEnded(p){return !!p.ends_at&&new Date(p.ends_at).getTime()<=Date.now()}
+function pollState(p){return p.draft?"draft":(p.active&&!pollEnded(p)?"open":"closed")}
+function pollVotes(p){return (pollOverview[p.id]||{}).total||0}
+function frDateTime(value){return new Date(value).toLocaleString("fr-FR",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function toLocalInput(iso){
+  const d=new Date(iso),pad=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function loadAdminPolls(){
+  $("polls-error").textContent="";
+  const [pollsRes,overviewRes]=await Promise.all([
+    sb.from("polls").select("id,question,description,options,active,draft,ends_at,results_mode,created_by,created_at").order("created_at",{ascending:false}),
+    sb.rpc("poll_overview")
+  ]);
+  if(pollsRes.error||overviewRes.error){
+    adminPolls=[];pollOverview={};
+    $("polls-error").textContent="Impossible de charger les sondages : "+(pollsRes.error||overviewRes.error).message;
+  }else{
+    adminPolls=pollsRes.data||[];
+    pollOverview={};
+    (overviewRes.data||[]).forEach(o=>{pollOverview[o.poll_id]=o});
+  }
+  renderAdminPolls();
+}
+
+function renderAdminPolls(){
+  $("polls-count").textContent=`${adminPolls.length} sondage(s)`;
+  $("polls-admin-list").innerHTML=adminPolls.map(p=>{
+    const state=pollState(p),votes=pollVotes(p);
+    const by=p.created_by?ownerName(p.created_by):"un ancien administrateur";
+    const end=p.ends_at?` · ${pollEnded(p)?"fin le ":"se termine le "}${esc(frDateTime(p.ends_at))}`:"";
+    const main=state==="draft"
+      ? `<button class="text-button" type="button" data-action="publish" data-id="${esc(p.id)}">Publier</button>`
+      : state==="open"
+        ? `<button class="text-button" type="button" data-action="close" data-id="${esc(p.id)}">Clôturer</button>`
+        : `<button class="text-button" type="button" data-action="reopen" data-id="${esc(p.id)}">Rouvrir</button>`;
+    return `<div class="poll-admin-item"><div class="poll-admin-main"><span class="member-name">${esc(p.question)}</span> <span class="poll-state ${state}">${esc(POLL_STATE_LABELS[state])}</span>`
+      +`<div class="muted">${votes} vote(s) · résultats ${esc((POLL_MODE_LABELS[p.results_mode]||"").toLowerCase())} · créé par ${esc(by)} le ${frDate(p.created_at)}${end}</div>`
+      +`<div class="poll-admin-actions"><button class="text-button" type="button" data-action="edit" data-id="${esc(p.id)}">Modifier</button>${main}`
+      +`<button class="text-button" type="button" data-action="duplicate" data-id="${esc(p.id)}">Dupliquer</button>`
+      +`<button class="text-button danger" type="button" data-action="delete" data-id="${esc(p.id)}">Supprimer</button></div></div></div>`;
+  }).join("")||'<p class="muted">Aucun sondage pour le moment.</p>';
+}
+
+function resetPollForm(){
+  editingPollId=null;
+  $("poll-form").reset();
+  $("pf-options").disabled=false;
+  $("pf-options-note").classList.add("hidden");
+  $("poll-form-title").textContent="Nouveau sondage";
+  $("pf-save").textContent="Enregistrer";
+  $("pf-cancel").classList.add("hidden");
+}
+
+function startEditPoll(p){
+  editingPollId=p.id;
+  $("pf-question").value=p.question;
+  $("pf-description").value=p.description||"";
+  $("pf-options").value=(p.options||[]).join("\n");
+  const locked=pollVotes(p)>0;
+  $("pf-options").disabled=locked;
+  $("pf-options-note").classList.toggle("hidden",!locked);
+  $("pf-ends").value=p.ends_at?toLocalInput(p.ends_at):"";
+  $("pf-mode").value=POLL_MODE_LABELS[p.results_mode]?p.results_mode:"after_vote";
+  $("pf-draft").checked=!!p.draft;
+  $("poll-form-title").textContent="Modifier le sondage";
+  $("pf-save").textContent="Enregistrer les modifications";
+  $("pf-cancel").classList.remove("hidden");
+  $("poll-form").scrollIntoView({block:"start"});
+  $("pf-question").focus();
+}
+
+$("poll-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!isAdmin()||!ensureUser())return;
+  const existing=editingPollId?adminPolls.find(x=>x.id===editingPollId):null;
+  const locked=!!existing&&pollVotes(existing)>0;
+  const question=$("pf-question").value.trim();
+  const description=$("pf-description").value.trim();
+  if(question.length<1||question.length>180)return toast("La question doit faire entre 1 et 180 caractères.");
+  if(description.length>1000)return toast("La description dépasse 1000 caractères.");
+
+  let options=null;
+  if(!locked){
+    options=$("pf-options").value.split("\n").map(x=>x.trim()).filter(Boolean);
+    if(options.length<2||options.length>8)return toast("Proposez entre 2 et 8 choix, un par ligne.");
+    if(options.some(o=>o.length>120))return toast("Un choix ne peut pas dépasser 120 caractères.");
+    if(new Set(options.map(o=>o.toLowerCase())).size!==options.length)return toast("Deux choix sont identiques.");
+  }
+
+  let ends_at=null;
+  const endsValue=$("pf-ends").value;
+  if(endsValue){
+    const d=new Date(endsValue);
+    if(isNaN(d.getTime()))return toast("Date de fin invalide.");
+    ends_at=d.toISOString();
+    const changed=!existing||!existing.ends_at||new Date(existing.ends_at).getTime()!==d.getTime();
+    if(changed&&d.getTime()<=Date.now())return toast("La date de fin doit être dans le futur.");
+  }
+  const mode=$("pf-mode").value;
+  if(!POLL_MODE_LABELS[mode])return toast("Choisissez l'affichage des résultats.");
+  const draft=$("pf-draft").checked;
+  if(existing&&!existing.draft&&draft&&locked)return toast("Un sondage qui a déjà des votes ne peut pas repasser en brouillon.");
+
+  const fields={question,description,results_mode:mode,ends_at,draft};
+  if(options)fields.options=options;
+  const button=$("pf-save");
+  button.disabled=true;
+  try{
+    const result=existing
+      ? await sb.from("polls").update(fields).eq("id",existing.id).select("id")
+      : await sb.from("polls").insert({...fields,created_by:currentUser.id}).select("id");
+    if(result.error)return toast(result.error.message);
+    if(!result.data||!result.data.length)return toast("Enregistrement refusé : le sondage n'existe plus ou vous n'avez pas les droits.");
+    toast(existing?"Sondage modifié.":(draft?"Brouillon enregistré.":"Sondage créé."));
+    resetPollForm();
+    await loadAdminPolls();
+    await loadAdminData();
+  }finally{
+    button.disabled=false;
+  }
+});
+
+async function updatePoll(id,fields,message){
+  const {data,error}=await sb.from("polls").update(fields).eq("id",id).select("id");
+  if(error)return toast(error.message);
+  if(!data||!data.length)return toast("Action refusée : le sondage n'existe plus.");
+  toast(message);
+  await loadAdminData();
+}
+
+async function duplicatePoll(p){
+  if(!ensureUser())return;
+  const {data,error}=await sb.from("polls").insert({
+    question:p.question,description:p.description||"",options:p.options,results_mode:p.results_mode,
+    draft:true,active:true,ends_at:null,created_by:currentUser.id
+  }).select("id");
+  if(error)return toast(error.message);
+  if(!data||!data.length)return toast("Duplication refusée.");
+  toast("Copie créée en brouillon, sans aucun vote.");
+  await loadAdminData();
+}
+
+async function deletePoll(p){
+  const votes=pollVotes(p);
+  if(votes>0){
+    const expected=p.question.trim().slice(0,10);
+    const typed=prompt(`Supprimer définitivement « ${p.question} » ?\n\nCela efface aussi ses ${votes} vote(s). Cette action est irréversible.\n\nPour confirmer, retapez les ${expected.length} premiers caractères de la question :\n${expected}`);
+    if(typed===null)return;
+    if(typed.trim().toLowerCase()!==expected.toLowerCase())return toast("Texte incorrect : suppression annulée.");
+  }else if(!confirm(`Supprimer définitivement « ${p.question} » ?\n\nCette action est irréversible.`)){
+    return;
+  }
+  const {data,error}=await sb.from("polls").delete().eq("id",p.id).select("id");
+  if(error)return toast(error.message);
+  if(!data||!data.length)return toast("Suppression refusée ou sondage déjà supprimé.");
+  if(editingPollId===p.id)resetPollForm();
+  toast("Sondage supprimé.");
+  await loadAdminData();
+}
+
+$("polls-admin-list").addEventListener("click",e=>{
+  const button=e.target.closest("button[data-action]");
+  if(!button||!isAdmin())return;
+  const p=adminPolls.find(x=>x.id===button.dataset.id);
+  if(!p)return;
+  const action=button.dataset.action;
+  if(action==="edit")startEditPoll(p);
+  else if(action==="duplicate")duplicatePoll(p);
+  else if(action==="delete")deletePoll(p);
+  else if(action==="publish"){
+    if(pollEnded(p))return toast("La date de fin est dépassée : modifiez-la avant de publier.");
+    updatePoll(p.id,{draft:false},"Sondage publié.");
+  }else if(action==="close"){
+    if(!confirm(`Clôturer « ${p.question} » ?\n\nLes membres ne pourront plus voter et les résultats seront dévoilés.`))return;
+    updatePoll(p.id,{active:false},"Sondage clôturé.");
+  }else if(action==="reopen"){
+    if(pollEnded(p))return toast("La date de fin est dépassée : modifiez ou effacez la date avant de rouvrir.");
+    updatePoll(p.id,{active:true},"Sondage rouvert.");
+  }
+});
+$("pf-cancel").addEventListener("click",resetPollForm);
+
 $("tab-stats").addEventListener("click",()=>showTab("stats"));
 $("tab-members").addEventListener("click",()=>showTab("members"));
 $("tab-notes").addEventListener("click",()=>showTab("notes"));
 $("tab-invites").addEventListener("click",()=>showTab("invites"));
+$("tab-polls").addEventListener("click",()=>showTab("polls"));
 $("refresh").addEventListener("click",()=>{if(isAdmin())loadAdminData()});
 $("member-search").addEventListener("input",()=>{if(adminData)renderMembers()});
 
@@ -505,6 +701,9 @@ window.pageRefresh=()=>{
     $("invites-list").innerHTML="";
     $("invite-link").value="";
     $("invite-result").classList.add("hidden");
+    adminPolls=[];pollOverview={};
+    resetPollForm();
+    $("polls-admin-list").innerHTML="";
     $("admin-gate-text").textContent="Cette page est réservée aux administrateurs. Connectez-vous avec « Accès admin » en bas de page.";
   }
 };
