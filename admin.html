@@ -32,6 +32,7 @@
         <button id="tab-notes" class="tab" type="button">Notes</button>
         <button id="tab-invites" class="tab" type="button">Invitations</button>
         <button id="tab-polls" class="tab" type="button">Sondages</button>
+        <button id="tab-requests" class="tab" type="button">Demandes</button>
         <button id="refresh" class="text-button" type="button">Actualiser</button>
       </div>
       <p id="stats-error" class="error" role="alert"></p>
@@ -114,6 +115,13 @@
         <div id="invites-list"></div>
       </section>
 
+      <section id="panel-requests" class="panel hidden">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">COMMUNAUTÉ</div><h2>Demandes de compte</h2></div><span id="requests-count" class="lock-label"></span></div>
+        <p class="muted">N'acceptez que les personnes que vous reconnaissez.</p>
+        <p id="requests-error" class="error" role="alert"></p>
+        <div id="requests-list"></div>
+      </section>
+
       <section id="panel-polls" class="panel hidden">
         <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PARTICIPATION</div><h2>Sondages</h2></div><span id="polls-count" class="lock-label"></span></div>
         <p class="muted">Créez, modifiez ou supprimez les sondages. Un <strong>brouillon</strong> n'est visible que par les administrateurs jusqu'à sa publication. Une <strong>date de fin</strong> ferme le sondage automatiquement. Les votes sont anonymes : vous voyez les totaux, jamais qui a voté quoi.</p>
@@ -155,7 +163,7 @@
     </div>
   </main>
 
-  <script src="common.js?v=6"></script>
-  <script src="admin.js?v=11"></script>
+  <script src="common.js?v=11"></script>
+  <script src="admin.js?v=12"></script>
 </body>
 </html>
