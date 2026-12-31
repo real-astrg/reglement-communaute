@@ -6,7 +6,7 @@ const MUTE_COLUMNS="id,member_id,reason,muted_on,created_by,created_at";
 const openJournals=new Set(); /* membres dont le journal de mutes est déplié */
 
 function showTab(name){
-  ["stats","members","notes","invites","polls"].forEach(t=>{
+  ["stats","members","notes","invites","polls","requests"].forEach(t=>{
     $("panel-"+t).classList.toggle("hidden",t!==name);
     $("tab-"+t).classList.toggle("active",t===name);
   });
@@ -36,6 +36,7 @@ async function loadAdminData(){
   };
   renderStats();
   renderMembers();
+  await loadRequests();
   await loadNotes();
   await loadInvitations();
   await loadAdminPolls();
@@ -483,6 +484,40 @@ $("invites-list").addEventListener("click",e=>{
   if(button.dataset.action==="revoke")revokeInvitation(button.dataset.id);
 });
 
+/* ---- Demandes de compte : accepter ou refuser ----
+   Les fonctions SQL vérifient côté serveur que la personne est administrateur. */
+let accountRequests=[];
+
+async function loadRequests(){
+  if(!isAdmin())return;
+  const {data,error}=await sb.rpc("admin_list_requests");
+  $("requests-error").textContent=error?"Impossible de charger les demandes : "+error.message:"";
+  if(error)return;
+  accountRequests=data||[];
+  const n=accountRequests.length;
+  $("tab-requests").textContent=n?`Demandes (${n})`:"Demandes";
+  $("requests-count").textContent=`${n} en attente`;
+  $("requests-list").innerHTML=accountRequests.map(r=>
+    `<div class="invite-item"><div class="invite-item-main"><span class="member-name">${esc(r.nickname)}</span><div class="muted">« ${esc(r.message)} » · ${esc(new Date(r.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))}</div></div>`
+    +`<div><button class="text-button" type="button" data-action="accept" data-id="${esc(r.user_id)}">Accepter</button> `
+    +`<button class="text-button danger" type="button" data-action="refuse" data-id="${esc(r.user_id)}">Refuser</button></div></div>`
+  ).join("")||'<p class="muted">Aucune demande en attente.</p>';
+}
+
+$("requests-list").addEventListener("click",async e=>{
+  const button=e.target.closest("button[data-action]");
+  if(!button||!isAdmin())return;
+  const r=accountRequests.find(x=>x.user_id===button.dataset.id);
+  if(!r)return;
+  const accept=button.dataset.action==="accept";
+  if(!confirm(accept?`Accepter « ${r.nickname} » ?`:`Refuser la demande de « ${r.nickname} » ?`))return;
+  button.disabled=true;
+  const {error}=await sb.rpc(accept?"admin_accept_request":"admin_refuse_request",{p_user:r.user_id});
+  if(error){button.disabled=false;return toast(error.message)}
+  toast(accept?"Compte accepté.":"Demande refusée.");
+  await loadAdminData();
+});
+
 /* ---- Sondages : création, modification, brouillons, duplication, suppression ----
    Les droits sont imposés par le serveur (règles de sécurité) ; un garde-fou en base interdit de modifier
    les choix d'un sondage qui a déjà reçu des votes. */
@@ -680,6 +715,7 @@ $("tab-members").addEventListener("click",()=>showTab("members"));
 $("tab-notes").addEventListener("click",()=>showTab("notes"));
 $("tab-invites").addEventListener("click",()=>showTab("invites"));
 $("tab-polls").addEventListener("click",()=>showTab("polls"));
+$("tab-requests").addEventListener("click",()=>showTab("requests"));
 $("refresh").addEventListener("click",()=>{if(isAdmin())loadAdminData()});
 $("member-search").addEventListener("input",()=>{if(adminData)renderMembers()});
 
