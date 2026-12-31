@@ -25,7 +25,6 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const expectedCode = Deno.env.get("COMMUNITY_MEMBER_CODE");
 
   const body = await req.json().catch(() => null);
   const admin = createClient(url, service);
@@ -50,6 +49,44 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
   const { data: { user }, error: userError } = await userClient.auth.getUser();
   if (userError || !user) return json({ ok: false, error: "Session invalide." }, 401);
+
+  // ---- Action "request" : demander un compte, à accepter ensuite par un administrateur ----
+  if (body?.action === "request") {
+    const nickname = typeof body?.nickname === "string" ? body.nickname.trim() : "";
+    const message = typeof body?.message === "string" ? body.message.trim() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (nickname.length < 2 || nickname.length > 32 || /[<>]/.test(nickname))
+      return json({ ok: false, error: "Pseudonyme invalide (2 à 32 caractères)." }, 400);
+    if (!message || message.length > 200) return json({ ok: false, error: "Indiquez qui vous êtes (200 caractères maximum)." }, 400);
+    if (password.length < 8 || new TextEncoder().encode(password).length > 72)
+      return json({ ok: false, error: "Mot de passe invalide (8 caractères minimum)." }, 400);
+    if (user.email) return json({ ok: false, error: "Vous avez déjà un compte ou une demande en cours." }, 403);
+
+    const { data: mine } = await admin.from("profiles").select("id").eq("id", user.id).maybeSingle();
+    if (mine) return json({ ok: false, error: "Vous avez déjà un compte." }, 409);
+    const { data: rows } = await admin.from("profiles").select("nickname");
+    if (rows?.some((r) => String(r.nickname).toLowerCase() === nickname.toLowerCase()))
+      return json({ ok: false, error: "Ce pseudonyme est déjà pris." }, 409);
+    const { count } = await admin.from("account_requests").select("user_id", { count: "exact", head: true });
+    if ((count ?? 0) >= 20) return json({ ok: false, error: "Trop de demandes en attente. Réessayez plus tard." }, 429);
+
+    const { error: insertError } = await admin.from("account_requests").insert({ user_id: user.id, nickname, message });
+    if (insertError) {
+      if (insertError.code === "23505") return json({ ok: false, error: "Une demande existe déjà pour ce pseudonyme." }, 409);
+      return json({ ok: false, error: "Impossible d'enregistrer la demande." }, 500);
+    }
+    const { error: pwError } = await admin.auth.admin.updateUserById(user.id, {
+      email: `${user.id}@${INTERNAL_DOMAIN}`,
+      password,
+      email_confirm: true,
+    });
+    if (pwError) {
+      console.error("request password setup failed:", pwError.message);
+      await admin.from("account_requests").delete().eq("user_id", user.id);
+      return json({ ok: false, error: "Impossible de créer le mot de passe." }, 500);
+    }
+    return json({ ok: true });
+  }
 
   // ---- Action "redeem" : échanger un lien d'invitation contre un compte (ou un nouveau mot de passe) ----
   if (body?.action === "redeem") {
@@ -130,48 +167,6 @@ Deno.serve(async (req) => {
     return json({ ok: true, reset: false, nickname: inv.nickname, email });
   }
 
-  // ---- Action "join" (par défaut) : première connexion avec le code commun ----
-  if (!expectedCode) return json({ ok: false, error: "Le code membre n'est pas configuré." }, 500);
-
-  const nickname = typeof body?.nickname === "string" ? body.nickname.trim() : "";
-  const code = typeof body?.code === "string" ? body.code : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-  if (code !== expectedCode) return json({ ok: false, error: "Code membre incorrect." }, 403);
-  if (nickname.length < 2 || nickname.length > 32 || /[<>]/.test(nickname))
-    return json({ ok: false, error: "Pseudonyme invalide (2 à 32 caractères)." }, 400);
-
-  const wantsPassword = password.length > 0;
-  if (wantsPassword && (password.length < 8 || new TextEncoder().encode(password).length > 72))
-    return json({ ok: false, error: "Mot de passe invalide (8 caractères minimum)." }, 400);
-
-  // On ne modifie jamais un compte qui possède déjà une vraie adresse e-mail (ex. administrateur).
-  const currentEmail = user.email ?? "";
-  if (wantsPassword && currentEmail && !currentEmail.endsWith("@" + INTERNAL_DOMAIN))
-    return json({ ok: false, error: "Ce compte ne peut pas être modifié ici." }, 403);
-
-  const { data: existing } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const role = existing?.role === "admin" ? "admin" : "member";
-
-  const { error } = await admin.from("profiles").upsert({ id: user.id, nickname, role }, { onConflict: "id" });
-  if (error) {
-    if (error.code === "23505") return json({ ok: false, error: "Ce pseudonyme est déjà pris." }, 409);
-    return json({ ok: false, error: "Impossible d'enregistrer le profil." }, 500);
-  }
-
-  let email: string | undefined;
-  if (wantsPassword) {
-    email = `${user.id}@${INTERNAL_DOMAIN}`;
-    const { error: pwError } = await admin.auth.admin.updateUserById(user.id, {
-      email,
-      password,
-      email_confirm: true,
-    });
-    if (pwError) {
-      console.error("password setup failed:", pwError.message);
-      if (!existing) await admin.from("profiles").delete().eq("id", user.id);
-      return json({ ok: false, error: "Impossible de créer le mot de passe." }, 500);
-    }
-  }
-
-  return json({ ok: true, nickname, role, email, passwordSet: wantsPassword });
+  // Aucune autre action : on n'entre que par une demande de compte ou une invitation.
+  return json({ ok: false, error: "Action inconnue. Rechargez la page." }, 400);
 });
