@@ -6,7 +6,7 @@ const MUTE_COLUMNS="id,member_id,reason,muted_on,created_by,created_at";
 const openJournals=new Set(); /* membres dont le journal de mutes est déplié */
 
 function showTab(name){
-  ["stats","members","notes","invites","polls","requests"].forEach(t=>{
+  ["stats","members","notes","invites","polls","requests","messages"].forEach(t=>{
     $("panel-"+t).classList.toggle("hidden",t!==name);
     $("tab-"+t).classList.toggle("active",t===name);
   });
@@ -37,6 +37,7 @@ async function loadAdminData(){
   renderStats();
   renderMembers();
   await loadRequests();
+  await loadMessages();
   await loadNotes();
   await loadInvitations();
   await loadAdminPolls();
@@ -483,6 +484,31 @@ $("invites-list").addEventListener("click",e=>{
   if(!button||!isAdmin())return;
   if(button.dataset.action==="revoke")revokeInvitation(button.dataset.id);
 });
+
+/* ---- Messages (contact et bugs) : visibles par le seul propriétaire du site ---- */
+async function loadMessages(){
+  const {data:owner}=await sb.rpc("is_owner");
+  $("tab-messages").classList.toggle("hidden",owner!==true);
+  if(owner!==true){$("messages-list").innerHTML="";return}
+  const {data,error}=await sb.rpc("owner_list_messages");
+  $("messages-error").textContent=error?"Impossible de charger les messages : "+error.message:"";
+  if(error)return;
+  const list=data||[];
+  $("tab-messages").textContent=list.length?`Messages (${list.length})`:"Messages";
+  $("messages-list").innerHTML=list.map(m=>
+    `<div class="invite-item"><div class="invite-item-main"><span class="role-tag">${m.kind==="bug"?"Bug":"Contact"}</span> <span class="muted">${esc(m.author||"Visiteur")} · ${esc(new Date(m.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))}</span>`
+    +`<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.body)}</div>${m.reply_to?`<div class="muted">Répondre à : ${esc(m.reply_to)}</div>`:""}</div>`
+    +`<button class="text-button danger" type="button" data-id="${esc(m.id)}">Supprimer</button></div>`
+  ).join("")||'<p class="muted">Aucun message.</p>';
+}
+$("messages-list").addEventListener("click",async e=>{
+  const button=e.target.closest("button[data-id]");
+  if(!button||!confirm("Supprimer ce message ?"))return;
+  const {error}=await sb.rpc("owner_delete_message",{p_id:button.dataset.id});
+  if(error)return toast(error.message);
+  await loadMessages();
+});
+$("tab-messages").addEventListener("click",()=>showTab("messages"));
 
 /* ---- Demandes de compte : accepter ou refuser ----
    Les fonctions SQL vérifient côté serveur que la personne est administrateur. */
