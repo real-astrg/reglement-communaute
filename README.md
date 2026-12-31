@@ -29,8 +29,8 @@ Le règlement est publié sous forme d'articles numérotés (de 0 à 15). Tout l
 
 **Pour les membres**
 - **Invitation personnelle** : un lien à usage unique pour créer son compte, avec le pseudonyme choisi par un administrateur et la mention « vérifié ».
-- **Première connexion sans invitation** : pseudonyme, code commun de la communauté, puis création d'un **mot de passe personnel**.
-- **Connexions suivantes** : pseudonyme et mot de passe, sans le code, depuis n'importe quel appareil.
+- **Demande de compte** : pseudonyme, mot de passe personnel et un mot pour se présenter. Le compte fonctionne après acceptation par un administrateur.
+- **Connexions suivantes** : pseudonyme et mot de passe, depuis n'importe quel appareil.
 - **Pseudonymes uniques**, sans distinction de majuscules.
 - Publication de commentaires et de réponses.
 - Participation aux sondages (un vote par sondage, sans possibilité de le changer).
@@ -40,10 +40,11 @@ Le règlement est publié sous forme d'articles numérotés (de 0 à 15). Tout l
 - Modification du titre et du texte des articles.
 - Suppression de commentaires.
 - Clôture et réouverture de sondages.
-- **Panel d'administration**, avec cinq onglets :
+- **Panel d'administration**, avec six onglets :
   - **Statistiques** : profils inscrits, profils vérifiés, administrateurs, commentaires (dont ceux des 7 derniers jours), sondages ouverts et clos, votes, et nombre de commentaires par article.
   - **Membres** : recherche par pseudonyme, renommage, badge « vérifié », passage de membre à administrateur (et inversement), suppression d'un membre avec confirmation, et nettoyage des sessions anonymes vides. Chaque membre dispose d'un **journal de mutes** : une trace datée avec un motif court.
   - **Notes** : un bloc-notes **partagé** entre administrateurs ou **personnel**, avec liens cliquables et bouton « Copier ».
+  - **Demandes** : accepter ou refuser les demandes de compte.
   - **Invitations** : création, suivi et annulation de liens personnels (valables 7 jours). Depuis l'onglet « Membres », un **lien de réinitialisation** permet de redonner un mot de passe sans perdre le compte.
   - **Sondages** : description, brouillon, date de fin, choix du moment où les résultats s'affichent, modification, duplication et suppression. Les votes restent anonymes dans l'interface.
 - Plusieurs administrateurs sont possibles. Le dernier administrateur ne peut être ni supprimé ni rétrogradé.
@@ -71,7 +72,7 @@ Ces droits sont **imposés par le serveur** (règles de sécurité Supabase), et
 - **Interface** : HTML, CSS et JavaScript sans framework.
 - **Hébergement** : GitHub Pages (branche `main`, racine du dépôt).
 - **Base de données et authentification** : [Supabase](https://supabase.com) (offre gratuite).
-- **Fonction serveur** : une fonction Edge Supabase, `join-community`, qui vérifie le code commun et les liens d'invitation, enregistre les profils et gère les mots de passe des membres.
+- **Fonction serveur** : une fonction Edge Supabase, `join-community`, qui reçoit les demandes de compte, vérifie les liens d'invitation, enregistre les profils et gère les mots de passe des membres.
 - **Fonctions SQL** : pour voter, afficher les résultats et les profils, gérer les invitations et les actions réservées aux administrateurs.
 
 ## Structure du dépôt
@@ -102,16 +103,16 @@ LICENSE           Licence MIT
 ## Sécurité
 
 - Le navigateur n'utilise que la **clé publique** (« publishable ») de Supabase, conçue pour être visible.
-- La **clé de service** et le **code commun** ne se trouvent que dans les secrets de la fonction Edge. Ils ne sont **jamais** dans ce dépôt.
+- La **clé de service** ne se trouve que dans les secrets de la fonction Edge. Elle n'est **jamais** dans ce dépôt.
 - Le **rôle** (membre ou administrateur) est décidé côté serveur. Un nouvel arrivant est toujours membre. Seul un administrateur peut changer le rôle d'un compte.
 - Les actions sensibles du panel (suppression d'un membre, nettoyage des sessions, invitations) passent par des fonctions SQL qui vérifient côté serveur que la personne est administrateur.
 - Les **mots de passe** sont gérés et chiffrés par Supabase. Le site ne les stocke nulle part. Chaque membre est rattaché à une adresse technique interne, qui n'est pas une vraie adresse e-mail et ne reçoit aucun courrier.
-- La sécurité au niveau des lignes (RLS) est activée sur les tables du projet : `profiles`, `articles`, `comments`, `polls`, `poll_responses`, `admin_notes`, `member_mutes` et `invitations`. Les notes et le journal de mutes sont réservés aux administrateurs.
+- La sécurité au niveau des lignes (RLS) est activée sur les tables du projet : `profiles`, `articles`, `comments`, `polls`, `poll_responses`, `admin_notes`, `member_mutes`, `invitations` et `account_requests`. Les notes et le journal de mutes sont réservés aux administrateurs.
 - Les votes individuels et les invitations ne sont pas lisibles directement depuis le navigateur.
 - D'un lien d'invitation, la base ne conserve qu'une empreinte, jamais le lien lui-même.
 - Les textes affichés sont systématiquement protégés contre l'injection de code.
 
-> Ne publiez jamais de clé secrète, de mot de passe ou de code commun dans ce dépôt.
+> Ne publiez jamais de clé secrète, ou de mot de passe dans ce dépôt.
 
 ## Passer un compte en administrateur
 
@@ -151,7 +152,7 @@ Ces points sont identifiés, et plusieurs sont prévus dans la feuille de route 
 - Refonte des sondages.
 
 ### Ensuite
-- Remplacer le code commun par les seules invitations.
+- À définir.
 
 ### Idées à étudier
 - Bouton vers le groupe WhatsApp de la communauté.
@@ -171,6 +172,7 @@ Les versions publiées sont listées dans l'onglet **Releases** du dépôt.
 
 | Version | Date | Contenu |
 |---|---|---|
+| À publier | | Demandes de compte, fin du code commun |
 | 2.2.0 | décembre 2026 | Aperçu et PDF réparés, dossier `supabase/` et README à jour |
 | 2.1.0 | décembre 2026 | Profils, invitations, aperçu et PDF, nouveaux sondages |
 | 2.0.0 | décembre 2026 | Logo animé, panel d'administration (statistiques, gestion des membres, plusieurs administrateurs), bloc-notes, journal de mutes |
