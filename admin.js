@@ -486,6 +486,7 @@ $("invites-list").addEventListener("click",e=>{
 });
 
 /* ---- Messages (contact et bugs) : visibles par le seul propriétaire du site ---- */
+let ownerMessages=[];
 async function loadMessages(){
   const {data:owner}=await sb.rpc("is_owner");
   $("tab-messages").classList.toggle("hidden",owner!==true);
@@ -495,17 +496,32 @@ async function loadMessages(){
   if(error)return;
   const list=data||[];
   $("tab-messages").textContent=list.length?`Messages (${list.length})`:"Messages";
-  $("messages-list").innerHTML=list.map(m=>
-    `<div class="invite-item"><div class="invite-item-main"><span class="role-tag">${m.kind==="bug"?"Bug":"Contact"}</span> <span class="muted">${esc(m.author||"Visiteur")} · ${esc(new Date(m.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))}</span>`
-    +`<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.body)}</div>${m.reply_to?`<div class="muted">Répondre à : ${esc(m.reply_to)}</div>`:""}</div>`
-    +`<button class="text-button danger" type="button" data-id="${esc(m.id)}">Supprimer</button></div>`
-  ).join("")||'<p class="muted">Aucun message.</p>';
+  ownerMessages=list;
+  $("messages-list").innerHTML=list.map(m=>{
+    const who=m.author_id?`Membre : <a href="profil.html#${esc(m.author_id)}">${esc(m.author)}</a>`:"Visiteur";
+    const git=/^https:\/\/github\.com\//.test(m.github_url||"")?` · <a href="${esc(m.github_url)}" target="_blank" rel="noopener">GitHub</a>`:(m.kind==="bug"?" · non publié sur GitHub":"");
+    return `<div class="invite-item"><div class="invite-item-main"><span class="role-tag">${m.kind==="bug"?"Bug":"Contact"}</span> <span class="muted">${who} · ${esc(new Date(m.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}))}${git}</span>`
+    +`<div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.body)}</div>${m.reply_to?`<div class="muted">Répondre à : ${esc(m.reply_to)}</div>`:""}`
+    +`${m.reply?`<div class="muted" style="white-space:pre-wrap">Ta réponse : ${esc(m.reply)}</div>`:""}</div>`
+    +`<div>${m.author_id?`<button class="text-button" type="button" data-action="reply" data-id="${esc(m.id)}">Répondre</button> `:""}`
+    +`<button class="text-button danger" type="button" data-action="remove" data-id="${esc(m.id)}">Supprimer</button></div></div>`;
+  }).join("")||'<p class="muted">Aucun message.</p>';
 }
 $("messages-list").addEventListener("click",async e=>{
-  const button=e.target.closest("button[data-id]");
-  if(!button||!confirm("Supprimer ce message ?"))return;
-  const {error}=await sb.rpc("owner_delete_message",{p_id:button.dataset.id});
-  if(error)return toast(error.message);
+  const button=e.target.closest("button[data-action]");
+  const m=button&&ownerMessages.find(x=>x.id===button.dataset.id);
+  if(!m)return;
+  let result;
+  if(button.dataset.action==="reply"){
+    const text=prompt(`Réponse à « ${m.author} » :`,m.reply||"");
+    if(text===null||!text.trim())return;
+    result=await sb.rpc("owner_reply",{p_id:m.id,p_reply:text.trim()});
+  }else{
+    if(!confirm("Supprimer ce message ?\n\nLe membre ne verra plus ta réponse. Un bug déjà publié reste sur GitHub."))return;
+    result=await sb.rpc("owner_delete_message",{p_id:m.id});
+  }
+  if(result.error)return toast(result.error.message);
+  if(button.dataset.action==="reply")toast("Réponse envoyée.");
   await loadMessages();
 });
 $("tab-messages").addEventListener("click",()=>showTab("messages"));
