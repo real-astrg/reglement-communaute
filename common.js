@@ -91,6 +91,7 @@ const DIALOGS_HTML = `
     <h2>Nous écrire</h2>
     <label for="contact-kind">Type</label>
     <select id="contact-kind" style="width:100%;border:1px solid #dce3eb;border-radius:8px;padding:10px;font:inherit;font-size:14px;background:white;color:var(--ink)"><option value="contact">Contact</option><option value="bug">Signaler un bug</option></select>
+    <p id="contact-public" class="error hidden">Attention : le texte d'un bug est publié publiquement sur GitHub. N'y mettez aucun nom ni information personnelle.</p>
     <label for="contact-body">Message</label>
     <textarea id="contact-body" rows="5" maxlength="2000" required style="width:100%;border:1px solid #dce3eb;border-radius:8px;padding:10px;font:inherit;font-size:14px;background:white;color:var(--ink)"></textarea>
     <label for="contact-reply">Pour vous répondre (facultatif)</label>
@@ -98,6 +99,7 @@ const DIALOGS_HTML = `
     <button class="button button-primary full-width" type="submit">Envoyer</button>
     <p id="contact-error" class="error" role="alert"></p>
     <p class="fine-print">Ne mettez jamais de mot de passe dans votre message.</p>
+    <div id="my-messages"></div>
   </form>
 </dialog>
 
@@ -143,7 +145,7 @@ function updateHeader(){
   $("admin-login-open").classList.toggle("hidden",isAdmin());
 }
 /* Chaque page peut définir window.pageRefresh pour se redessiner après une connexion ou une déconnexion. */
-function refreshAll(){updateHeader();if(typeof window.pageRefresh==="function")window.pageRefresh()}
+function refreshAll(){updateHeader();refreshReplies();if(typeof window.pageRefresh==="function")window.pageRefresh()}
 
 async function loadSession(){
   if(sb){
@@ -296,18 +298,58 @@ $("admin-login-form").addEventListener("submit",async e=>{
 });
 
 /* ---- Contact et signalement de bug ---- */
-$("contact-open").addEventListener("click",()=>{if(!requireConfig())return;$("contact-error").textContent="";$("contact-dialog").showModal()});
-$("contact-close").addEventListener("click",()=>$("contact-dialog").close());
+function githubLink(url){return /^https:\/\/github\.com\//.test(url||"")?` · <a href="${esc(url)}" target="_blank" rel="noopener">Voir sur GitHub</a>`:""}
+
+async function refreshReplies(){
+  const box=$("my-messages"),link=$("contact-open");
+  let list=[];
+  if(sb&&isMember()){const {data}=await sb.rpc("my_messages");list=data||[]}
+  const unread=list.filter(m=>m.reply&&!m.seen).length;
+  link.textContent=unread?`Contact / Signaler un bug (${unread} réponse${unread>1?"s":""})`:"Contact / Signaler un bug";
+  box.innerHTML=list.length?'<h3 style="font-size:14px;margin:18px 0 6px">Mes messages</h3>'+list.map(m=>
+    `<div style="border-top:1px solid var(--line);padding:8px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.body)}${githubLink(m.github_url)}`
+    +(m.reply?`<div style="background:var(--blue-light);border-radius:8px;padding:8px;margin-top:6px"><strong>Réponse :</strong> ${esc(m.reply)}</div>`:"")+`</div>`
+  ).join(""):"";
+  return unread;
+}
+sessionReady.then(refreshReplies);
+
+function toggleBugWarning(){$("contact-public").classList.toggle("hidden",$("contact-kind").value!=="bug")}
+$("contact-kind").addEventListener("change",toggleBugWarning);
+$("contact-open").addEventListener("click",async()=>{
+  if(!requireConfig())return;
+  $("contact-error").textContent="";
+  toggleBugWarning();
+  $("contact-dialog").showModal();
+  if(await refreshReplies())await sb.rpc("mark_replies_seen");
+});
+$("contact-close").addEventListener("click",()=>{$("contact-dialog").close();refreshReplies()});
 $("contact-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!requireConfig())return;
-  const body=$("contact-body").value.trim();
+  $("contact-error").textContent="";
+  const body=$("contact-body").value.trim(),kind=$("contact-kind").value;
   if(!body)return $("contact-error").textContent="Écrivez votre message.";
   const button=e.target.querySelector('button[type="submit"]');
   button.disabled=true;
-  const {error}=await sb.rpc("send_message",{p_kind:$("contact-kind").value,p_body:body,p_reply:$("contact-reply").value.trim()});
-  button.disabled=false;
-  if(error)return $("contact-error").textContent="Envoi impossible : "+error.message;
-  e.target.reset();
-  $("contact-dialog").close();
-  toast("Message envoyé, merci !");
+  try{
+    /* La fonction serveur demande une session, même vide. */
+    if(!await discardStaleSession()){
+      const {error}=await sb.auth.signInAnonymously();
+      if(error)return $("contact-error").textContent="Envoi impossible pour le moment.";
+    }
+    const {data,error}=await sb.functions.invoke("join-community",{body:{action:"message",kind,body,replyTo:$("contact-reply").value.trim()}});
+    if(error||!data?.ok){
+      let serverMessage=data?.error;
+      if(!serverMessage&&error?.context&&typeof error.context.clone==="function"){
+        try{serverMessage=(await error.context.clone().json())?.error}catch(_){}
+      }
+      return $("contact-error").textContent=serverMessage||"Envoi impossible. Réessayez dans un instant.";
+    }
+    e.target.reset();
+    $("contact-dialog").close();
+    toast(data.githubUrl?"Bug envoyé et publié sur GitHub, merci !":"Message envoyé, merci !");
+    refreshReplies();
+  }finally{
+    button.disabled=false;
+  }
 });
