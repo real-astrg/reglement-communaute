@@ -639,10 +639,9 @@ async function duplicatePoll(p){
 async function deletePoll(p){
   const votes=pollVotes(p);
   if(votes>0){
-    const expected=p.question.trim().slice(0,10);
-    const typed=prompt(`Supprimer définitivement « ${p.question} » ?\n\nCela efface aussi ses ${votes} vote(s). Cette action est irréversible.\n\nPour confirmer, retapez les ${expected.length} premiers caractères de la question :\n${expected}`);
+    const typed=prompt(`Supprimer définitivement « ${p.question} » ?\n\nCela efface aussi ses ${votes} vote(s). Cette action est irréversible.\n\nPour confirmer, tapez SUPPRIMER`);
     if(typed===null)return;
-    if(typed.trim().toLowerCase()!==expected.toLowerCase())return toast("Texte incorrect : suppression annulée.");
+    if(typed.trim().toUpperCase()!=="SUPPRIMER")return toast("Texte incorrect : suppression annulée.");
   }else if(!confirm(`Supprimer définitivement « ${p.question} » ?\n\nCette action est irréversible.`)){
     return;
   }
