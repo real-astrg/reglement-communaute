@@ -33,25 +33,25 @@ const DIALOGS_HTML = `
   <div class="dialog-shell">
     <button type="button" class="dialog-close" id="login-close" aria-label="Fermer">×</button>
     <div class="dialog-tabs">
-      <button type="button" id="tab-first" class="dialog-tab active">Première connexion</button>
+      <button type="button" id="tab-first" class="dialog-tab active">Demander un compte</button>
       <button type="button" id="tab-signin" class="dialog-tab">J'ai déjà un compte</button>
     </div>
 
     <form id="login-form" method="dialog">
       <div class="eyebrow dark-eyebrow">ESPACE MEMBRE</div>
-      <h2>Rejoindre la communauté</h2>
-      <p class="muted">Choisissez un pseudonyme, saisissez le code membre partagé par les administrateurs, puis créez votre mot de passe personnel.</p>
+      <h2>Demander un compte</h2>
+      <p class="muted">Choisissez vos identifiants. Un administrateur devra accepter votre demande avant que vous puissiez vous connecter.</p>
       <label for="nickname">Pseudonyme</label>
       <input id="nickname" maxlength="32" required autocomplete="username" placeholder="Votre pseudonyme">
-      <label for="member-code">Code membre</label>
-      <input id="member-code" type="password" required autocomplete="off" placeholder="Code communiqué par les admins">
+      <label for="request-message">Qui êtes-vous ? (pour que l'on vous reconnaisse)</label>
+      <input id="request-message" maxlength="200" required autocomplete="off" placeholder="Prénom ou nom dans le groupe WhatsApp">
       <label for="new-password">Mot de passe (8 caractères minimum)</label>
       <input id="new-password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Votre mot de passe personnel">
       <label for="new-password2">Confirmer le mot de passe</label>
       <input id="new-password2" type="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Retapez le mot de passe">
-      <button class="button button-primary full-width" type="submit">Créer mon compte</button>
+      <button class="button button-primary full-width" type="submit">Envoyer ma demande</button>
       <p id="login-error" class="error" role="alert"></p>
-      <p class="fine-print">Le code ne sert qu'à la première connexion. Ensuite, votre pseudonyme et votre mot de passe suffisent. Utilisez un mot de passe que vous n'employez nulle part ailleurs : en cas d'oubli, contactez un administrateur.</p>
+      <p class="fine-print">Retenez votre mot de passe et revenez plus tard vous connecter. Utilisez un mot de passe que vous n'employez nulle part ailleurs.</p>
     </form>
 
     <form id="signin-form" method="dialog" class="hidden">
@@ -64,7 +64,7 @@ const DIALOGS_HTML = `
       <input id="signin-password" type="password" required maxlength="72" autocomplete="current-password" placeholder="Votre mot de passe">
       <button class="button button-primary full-width" type="submit">Se connecter</button>
       <p id="signin-error" class="error" role="alert"></p>
-      <p class="fine-print">Première visite ? Utilisez l'onglet « Première connexion ». Mot de passe oublié ? Contactez un administrateur.</p>
+      <p class="fine-print">Pas encore de compte ? Utilisez l'onglet « Demander un compte ». Mot de passe oublié ? Contactez un administrateur.</p>
     </form>
   </div>
 </dialog>
@@ -167,68 +167,49 @@ async function discardStaleSession(){
   return session;
 }
 
-/* ---- Première connexion : pseudonyme + code commun + création du mot de passe ---- */
+/* ---- Demande de compte : acceptée ensuite par un administrateur ---- */
 $("login-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!requireConfig())return;
   $("login-error").textContent="";
-  const nickname=$("nickname").value.trim(),code=$("member-code").value,password=$("new-password").value,confirmation=$("new-password2").value;
+  const nickname=$("nickname").value.trim(),message=$("request-message").value.trim();
+  const password=$("new-password").value,confirmation=$("new-password2").value;
   if(nickname.length<2)return $("login-error").textContent="Le pseudonyme doit contenir au moins 2 caractères.";
+  if(!message)return $("login-error").textContent="Indiquez qui vous êtes.";
   if(password.length<8)return $("login-error").textContent="Le mot de passe doit contenir au moins 8 caractères.";
   if(password!==confirmation)return $("login-error").textContent="Les deux mots de passe ne correspondent pas.";
 
-  let session=await discardStaleSession();
-  const realEmail=session?.user?.email||"";
-  if(realEmail&&!realEmail.endsWith("@membres.invalid"))
-    return $("login-error").textContent="Vous êtes connecté avec un compte administrateur. Déconnectez-vous d'abord pour créer un autre compte.";
-  let createdHere=false;
-  if(!session){
-    const {data,error}=await sb.auth.signInAnonymously();
-    if(error)return $("login-error").textContent=error.message;
-    session=data.session;
-    createdHere=true;
-  }
-
-  const {data,error}=await sb.functions.invoke("join-community",{body:{nickname,code,password}});
-  if(error||!data?.ok){
-    let serverMessage=data?.error;
-    if(!serverMessage&&error?.context&&typeof error.context.clone==="function"){
-      try{
-        const details=await error.context.clone().json();
-        serverMessage=details?.error;
-      }catch(_){}
+  const button=e.target.querySelector('button[type="submit"]');
+  button.disabled=true;
+  try{
+    let session=await discardStaleSession();
+    if(session?.user?.email){
+      /* Ancienne session d'un compte non accepté : on repart de zéro. Un administrateur, lui, n'est pas touché. */
+      if(session.user.email.endsWith("@membres.invalid")&&!isMember()){await sb.auth.signOut({scope:"local"});session=null}
+      else return $("login-error").textContent="Vous êtes déjà connecté. Déconnectez-vous d'abord.";
     }
-    $("login-error").textContent=serverMessage||"Inscription impossible. Vérifiez le code membre et réessayez.";
-    if(createdHere){
-      await sb.auth.signOut();
-      currentUser=null;
-      currentProfile=null;
-      refreshAll();
+    if(!session){
+      const {error}=await sb.auth.signInAnonymously();
+      if(error)return $("login-error").textContent=error.message;
     }
-    return;
-  }
 
-  /* Le compte vient d'être modifié côté serveur : on ouvre une session neuve avec le mot de passe choisi. */
-  const {data:fresh,error:freshError}=data.email
-    ? await sb.auth.signInWithPassword({email:data.email,password})
-    : {data:null,error:new Error("no-email")};
-  if(freshError||!fresh?.user){
-    await sb.auth.signOut();
-    currentUser=null;
-    currentProfile=null;
+    const {data,error}=await sb.functions.invoke("join-community",{body:{action:"request",nickname,message,password}});
+    if(error||!data?.ok){
+      let serverMessage=data?.error;
+      if(!serverMessage&&error?.context&&typeof error.context.clone==="function"){
+        try{serverMessage=(await error.context.clone().json())?.error}catch(_){}
+      }
+      return $("login-error").textContent=serverMessage||"Envoi impossible. Réessayez dans un instant.";
+    }
+
+    await sb.auth.signOut({scope:"local"});
+    currentUser=null;currentProfile=null;
+    e.target.reset();
+    $("login-dialog").close();
     refreshAll();
-    setLoginTab("signin");
-    $("signin-nickname").value=nickname;
-    $("signin-error").textContent="Compte créé. Connectez-vous maintenant avec votre pseudonyme et votre mot de passe.";
-    return;
+    toast("Demande envoyée. Revenez vous connecter après son acceptation.");
+  }finally{
+    button.disabled=false;
   }
-  currentUser=fresh.user;
-  currentProfile={nickname:data.nickname,role:data.role};
-  $("login-dialog").close();
-  $("member-code").value="";
-  $("new-password").value="";
-  $("new-password2").value="";
-  refreshAll();
-  toast("Bienvenue, "+nickname+" ! Retenez votre mot de passe pour vous reconnecter.");
 });
 
 /* ---- Connexion habituelle : pseudonyme + mot de passe ---- */
@@ -249,13 +230,13 @@ $("signin-form").addEventListener("submit",async e=>{
   if(lookupError||!found?.email)return $("signin-error").textContent="Connexion impossible pour le moment. Réessayez dans un instant.";
 
   const {data,error}=await sb.auth.signInWithPassword({email:found.email,password});
-  if(error||!data?.user)return $("signin-error").textContent="Pseudonyme ou mot de passe incorrect.";
+  if(error||!data?.user)return $("signin-error").textContent="Pseudonyme ou mot de passe incorrect, ou demande pas encore acceptée.";
 
   const {data:profile}=await sb.from("profiles").select("nickname,role").eq("id",data.user.id).maybeSingle();
   if(!profile){
     await sb.auth.signOut();
     currentUser=null;currentProfile=null;refreshAll();
-    return $("signin-error").textContent="Compte introuvable. Utilisez l'onglet « Première connexion ».";
+    return $("signin-error").textContent="Ce compte n'est pas encore accepté. Réessayez plus tard.";
   }
 
   currentUser=data.user;
