@@ -1,15 +1,12 @@
 ![Site en maintenance](./assets/maintenance.svg)
 
-![Readme non à jour](./assets/readme-non-a-jour.svg)
-
-
 # Brain Not Found
 
 Site web de la communauté **Brain Not Found** : un accueil à modules, dont le premier est le **règlement de la communauté**, consultable, commentable et administrable en ligne.
 
 **Site en ligne :** https://real-astrg.github.io/reglement-communaute/
 
-> **Version actuelle : 2.0** · Les prochaines évolutions sont décrites dans la [feuille de route](#feuille-de-route).
+> **Dernière version publiée : 2.0** · Le site contient déjà de nouvelles fonctions. Les prochaines évolutions sont décrites dans la [feuille de route](#feuille-de-route).
 
 ---
 
@@ -19,7 +16,7 @@ Le site est volontairement simple : des pages statiques, un thème bleu marine e
 
 Le règlement est publié sous forme d'articles numérotés (de 0 à 15). Tout le monde peut le lire. Les membres peuvent le commenter et voter aux sondages. Les administrateurs gèrent le contenu et la communauté depuis un panel dédié.
 
-## Fonctionnalités de la version 2.0
+## Fonctionnalités
 
 **Accueil**
 - Page d'accueil avec des cartes qui ouvrent chaque module. Le module « Règlement » est disponible.
@@ -27,36 +24,44 @@ Le règlement est publié sous forme d'articles numérotés (de 0 à 15). Tout l
 
 **Pour tous les visiteurs**
 - Lecture du règlement, article par article, avec un sommaire cliquable.
-- Lecture des commentaires et des résultats des sondages.
+- Lecture des commentaires.
+- Consultation des sondages publiés (les résultats s'affichent selon le réglage de chaque sondage).
+- **Aperçu du règlement complet**, à imprimer ou à enregistrer en PDF.
+- **Pages de profil** : pseudonyme, date d'arrivée et mention « vérifié », en cliquant sur le nom d'un auteur de commentaire.
 
 **Pour les membres**
-- **Première connexion** : pseudonyme, code commun de la communauté, puis création d'un **mot de passe personnel**.
+- **Invitation personnelle** : un lien à usage unique pour créer son compte, avec le pseudonyme choisi par un administrateur et la mention « vérifié ».
+- **Première connexion sans invitation** : pseudonyme, code commun de la communauté, puis création d'un **mot de passe personnel**.
 - **Connexions suivantes** : pseudonyme et mot de passe, sans le code, depuis n'importe quel appareil.
 - **Pseudonymes uniques**, sans distinction de majuscules.
 - Publication de commentaires et de réponses.
-- Participation aux sondages (un vote par sondage).
+- Participation aux sondages (un vote par sondage, sans possibilité de le changer).
 
 **Pour les administrateurs**
 - Connexion par e-mail et mot de passe, via un lien discret en bas de page.
 - Modification du titre et du texte des articles.
 - Suppression de commentaires.
-- Création, clôture et réouverture de sondages.
-- **Panel d'administration**, avec trois onglets :
+- Clôture et réouverture de sondages.
+- **Panel d'administration**, avec cinq onglets :
   - **Statistiques** : profils inscrits, profils vérifiés, administrateurs, commentaires (dont ceux des 7 derniers jours), sondages ouverts et clos, votes, et nombre de commentaires par article.
   - **Membres** : recherche par pseudonyme, renommage, badge « vérifié », passage de membre à administrateur (et inversement), suppression d'un membre avec confirmation, et nettoyage des sessions anonymes vides. Chaque membre dispose d'un **journal de mutes** : une trace datée avec un motif court.
   - **Notes** : un bloc-notes **partagé** entre administrateurs ou **personnel**, avec liens cliquables et bouton « Copier ».
+  - **Invitations** : création, suivi et annulation de liens personnels (valables 7 jours). Depuis l'onglet « Membres », un **lien de réinitialisation** permet de redonner un mot de passe sans perdre le compte.
+  - **Sondages** : description, brouillon, date de fin, choix du moment où les résultats s'affichent, modification, duplication et suppression. Les votes restent anonymes dans l'interface.
 - Plusieurs administrateurs sont possibles. Le dernier administrateur ne peut être ni supprimé ni rétrogradé.
 
 ## Les trois profils
 
 | | Visiteur | Membre | Administrateur |
 |---|:---:|:---:|:---:|
-| Lire le règlement, les commentaires et les sondages | oui | oui | oui |
+| Lire le règlement, les commentaires et les sondages publiés | oui | oui | oui |
+| Voir un profil et enregistrer le règlement en PDF | oui | oui | oui |
 | Commenter et répondre | non | oui | oui |
 | Voter | non | oui | oui |
 | Modifier les articles | non | non | oui |
 | Supprimer des commentaires | non | non | oui |
-| Créer, clôturer et rouvrir des sondages | non | non | oui |
+| Gérer les sondages (brouillons compris) | non | non | oui |
+| Créer des invitations et des liens de réinitialisation | non | non | oui |
 | Voir les statistiques et la liste des profils | non | non | oui |
 | Gérer les membres (renommer, badge, rôle, suppression) | non | non | oui |
 | Utiliser le bloc-notes et le journal de mutes | non | non | oui |
@@ -68,23 +73,29 @@ Ces droits sont **imposés par le serveur** (règles de sécurité Supabase), et
 - **Interface** : HTML, CSS et JavaScript sans framework.
 - **Hébergement** : GitHub Pages (branche `main`, racine du dépôt).
 - **Base de données et authentification** : [Supabase](https://supabase.com) (offre gratuite).
-- **Fonction serveur** : une fonction Edge Supabase, `join-community`, qui vérifie le code commun, enregistre les profils et gère les mots de passe des membres.
-- **Fonctions SQL** : des fonctions réservées aux administrateurs, pour supprimer un membre et nettoyer les sessions vides.
+- **Fonction serveur** : une fonction Edge Supabase, `join-community`, qui vérifie le code commun et les liens d'invitation, enregistre les profils et gère les mots de passe des membres.
+- **Fonctions SQL** : pour voter, afficher les résultats et les profils, gérer les invitations et les actions réservées aux administrateurs.
 
 ## Structure du dépôt
 
 ```
 index.html        Page d'accueil à modules
 reglement.html    Module Règlement : articles, commentaires, sondages
+apercu.html       Règlement complet, à imprimer ou enregistrer en PDF
+profil.html       Page de profil
+invitation.html   Création de compte ou nouveau mot de passe par lien
 admin.html        Panel d'administration
 common.js         Code partagé : en-tête, connexion, session
 reglement.js      Code propre au règlement
 admin.js          Code propre au panel d'administration
+apercu.js         Code propre à l'aperçu
+profil.js         Code propre au profil
+invitation.js     Code propre à l'invitation
 gate.js           Bascule du mode maintenance
 maintenance.html  Page affichée pendant une maintenance
 404.html          Page affichée pour une adresse inexistante
 style.css         Mise en forme (thème bleu marine et blanc)
-supabase/         Éléments liés au serveur
+supabase/         Structure de la base (schema.sql) et fonction serveur
 assets/           Images du dépôt, comme le bandeau du README
 README.md         Cette page
 LICENSE           Licence MIT
@@ -95,9 +106,11 @@ LICENSE           Licence MIT
 - Le navigateur n'utilise que la **clé publique** (« publishable ») de Supabase, conçue pour être visible.
 - La **clé de service** et le **code commun** ne se trouvent que dans les secrets de la fonction Edge. Ils ne sont **jamais** dans ce dépôt.
 - Le **rôle** (membre ou administrateur) est décidé côté serveur. Un nouvel arrivant est toujours membre. Seul un administrateur peut changer le rôle d'un compte.
-- Les actions sensibles du panel (suppression d'un membre, nettoyage des sessions) passent par des fonctions SQL qui vérifient côté serveur que la personne est administrateur.
+- Les actions sensibles du panel (suppression d'un membre, nettoyage des sessions, invitations) passent par des fonctions SQL qui vérifient côté serveur que la personne est administrateur.
 - Les **mots de passe** sont gérés et chiffrés par Supabase. Le site ne les stocke nulle part. Chaque membre est rattaché à une adresse technique interne, qui n'est pas une vraie adresse e-mail et ne reçoit aucun courrier.
-- La sécurité au niveau des lignes (RLS) est activée sur les tables du projet : `profiles`, `articles`, `comments`, `polls`, `poll_responses`, `admin_notes` et `member_mutes`. Les deux dernières sont réservées aux administrateurs.
+- La sécurité au niveau des lignes (RLS) est activée sur les tables du projet : `profiles`, `articles`, `comments`, `polls`, `poll_responses`, `admin_notes`, `member_mutes` et `invitations`. Les notes et le journal de mutes sont réservés aux administrateurs.
+- Les votes individuels et les invitations ne sont pas lisibles directement depuis le navigateur.
+- D'un lien d'invitation, la base ne conserve qu'une empreinte, jamais le lien lui-même.
 - Les textes affichés sont systématiquement protégés contre l'injection de code.
 
 > Ne publiez jamais de clé secrète, de mot de passe ou de code commun dans ce dépôt.
@@ -117,29 +130,26 @@ where email = 'VOTRE_EMAIL_ICI'
 on conflict (id) do update set role = 'admin';
 ```
 
-## Limites connues de la version 2.0
+## Limites connues
 
 Ces points sont identifiés, et plusieurs sont prévus dans la feuille de route :
 
-- Un mot de passe oublié ne se récupère pas automatiquement : un administrateur doit intervenir.
+- Un mot de passe oublié ne se récupère pas automatiquement : un administrateur doit envoyer un lien de réinitialisation.
 - Le journal de mutes est une simple trace : il n'empêche pas un membre d'écrire.
 - Le nom affiché sur un commentaire n'est pas vérifié par le serveur.
-- Les résultats des sondages sont lisibles par tous côté serveur, même si l'interface les masque avant le vote.
 - Le projet gratuit Supabase peut être mis en pause après une période d'inactivité.
 - Après une mise à jour, un navigateur peut garder quelques minutes une ancienne copie du site : rechargez avec **Ctrl+F5**.
 
 ## Feuille de route
 
-### Version 2.0 : actuelle
-- Logo animé et identité Brain Not Found.
-- Panel d'administration : statistiques, gestion des membres, plusieurs administrateurs.
-- Bloc-notes partagé et personnel, journal de mutes.
+### Déjà en ligne depuis la version 2.0
+- Pages de profil.
+- Liens d'invitation personnels.
+- Aperçu du règlement complet et export PDF.
+- Refonte des sondages.
 
-### Prochaines versions : en préparation
-1. **Pages de profil publiques**, avec la mention « vérifié ».
-2. **Liens d'invitation personnels** : un lien à usage unique, envoyé en privé à chaque membre, pour créer son compte et réinitialiser son mot de passe.
-3. **Prévisualisation du règlement complet** et **export PDF** : couverture, sommaire, articles et date.
-4. **Refonte des sondages**.
+### Ensuite
+- Remplacer le code commun par les seules invitations.
 
 ### Idées à étudier
 - Bouton vers le groupe WhatsApp de la communauté.
@@ -159,6 +169,7 @@ Les versions publiées sont listées dans l'onglet **Releases** du dépôt.
 
 | Version | Date | Contenu |
 |---|---|---|
+| À publier | | Profils, invitations, aperçu et PDF, nouveaux sondages |
 | 2.0.0 | décembre 2026 | Logo animé, panel d'administration (statistiques, gestion des membres, plusieurs administrateurs), bloc-notes, journal de mutes |
 | 1.2.0 | novembre 2026 | Accueil à modules, mot de passe personnel, pseudonymes uniques, liste des profils |
 | 1.1.0 | novembre 2026 | Mot de passe personnel pour les membres, liste des membres pour l'admin |
