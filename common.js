@@ -27,7 +27,7 @@ const HEADER_HTML = `
 </header>`;
 
 const DIALOGS_HTML = `
-<footer class="site-footer">Brain Not Found <span>·</span> Espace indépendant <span>·</span> <button type="button" id="admin-login-open" class="footer-link">Accès admin</button></footer>
+<footer class="site-footer">Brain Not Found <span>·</span> Espace indépendant <span>·</span> <button type="button" id="admin-login-open" class="footer-link">Accès admin</button> <span>·</span> <button type="button" id="contact-open" class="footer-link">Contact / Signaler un bug</button></footer>
 
 <dialog id="login-dialog" class="dialog">
   <div class="dialog-shell">
@@ -81,6 +81,23 @@ const DIALOGS_HTML = `
     <input id="admin-password" type="password" required autocomplete="current-password" placeholder="Votre mot de passe">
     <button class="button button-primary full-width" type="submit">Se connecter</button>
     <p id="admin-login-error" class="error" role="alert"></p>
+  </form>
+</dialog>
+
+<dialog id="contact-dialog" class="dialog">
+  <form id="contact-form" method="dialog">
+    <button type="button" class="dialog-close" id="contact-close" aria-label="Fermer">×</button>
+    <div class="eyebrow dark-eyebrow">UNE QUESTION, UN PROBLÈME ?</div>
+    <h2>Nous écrire</h2>
+    <label for="contact-kind">Type</label>
+    <select id="contact-kind" style="width:100%;border:1px solid #dce3eb;border-radius:8px;padding:10px;font:inherit;font-size:14px;background:white;color:var(--ink)"><option value="contact">Contact</option><option value="bug">Signaler un bug</option></select>
+    <label for="contact-body">Message</label>
+    <textarea id="contact-body" rows="5" maxlength="2000" required style="width:100%;border:1px solid #dce3eb;border-radius:8px;padding:10px;font:inherit;font-size:14px;background:white;color:var(--ink)"></textarea>
+    <label for="contact-reply">Pour vous répondre (facultatif)</label>
+    <input id="contact-reply" maxlength="200" placeholder="Prénom WhatsApp ou e-mail">
+    <button class="button button-primary full-width" type="submit">Envoyer</button>
+    <p id="contact-error" class="error" role="alert"></p>
+    <p class="fine-print">Ne mettez jamais de mot de passe dans votre message.</p>
   </form>
 </dialog>
 
@@ -276,4 +293,21 @@ $("admin-login-form").addEventListener("submit",async e=>{
   $("admin-dialog").close();
   refreshAll();
   toast("Connecté en tant qu'administrateur.");
+});
+
+/* ---- Contact et signalement de bug ---- */
+$("contact-open").addEventListener("click",()=>{if(!requireConfig())return;$("contact-error").textContent="";$("contact-dialog").showModal()});
+$("contact-close").addEventListener("click",()=>$("contact-dialog").close());
+$("contact-form").addEventListener("submit",async e=>{
+  e.preventDefault();if(!requireConfig())return;
+  const body=$("contact-body").value.trim();
+  if(!body)return $("contact-error").textContent="Écrivez votre message.";
+  const button=e.target.querySelector('button[type="submit"]');
+  button.disabled=true;
+  const {error}=await sb.rpc("send_message",{p_kind:$("contact-kind").value,p_body:body,p_reply:$("contact-reply").value.trim()});
+  button.disabled=false;
+  if(error)return $("contact-error").textContent="Envoi impossible : "+error.message;
+  e.target.reset();
+  $("contact-dialog").close();
+  toast("Message envoyé, merci !");
 });
