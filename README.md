@@ -1,12 +1,10 @@
-![Site en maintenance](./assets/maintenance.svg)
-
 # Brain Not Found
 
 Site web de la communauté **Brain Not Found** : un accueil à modules, dont le premier est le **règlement de la communauté**, consultable, commentable et administrable en ligne.
 
 **Site en ligne :** https://real-astrg.github.io/reglement-communaute/
 
-> **Version actuelle : 2.1** · Les prochaines évolutions sont décrites dans la [feuille de route](#feuille-de-route).
+> **Version actuelle : 2.2** · Les prochaines évolutions sont décrites dans la [feuille de route](#feuille-de-route).
 
 ---
 
@@ -142,7 +140,11 @@ Ces points sont identifiés, et plusieurs sont prévus dans la feuille de route 
 
 ## Feuille de route
 
-### Version 2.1 : actuelle
+### Version 2.2 : actuelle
+- Aperçu du règlement et export PDF réparés.
+- Structure de la base et fonction serveur à jour dans `supabase/`.
+
+### Version 2.1
 - Pages de profil.
 - Liens d'invitation personnels.
 - Aperçu du règlement complet et export PDF.
@@ -169,6 +171,7 @@ Les versions publiées sont listées dans l'onglet **Releases** du dépôt.
 
 | Version | Date | Contenu |
 |---|---|---|
+| 2.2.0 | décembre 2026 | Aperçu et PDF réparés, dossier `supabase/` et README à jour |
 | 2.1.0 | décembre 2026 | Profils, invitations, aperçu et PDF, nouveaux sondages |
 | 2.0.0 | décembre 2026 | Logo animé, panel d'administration (statistiques, gestion des membres, plusieurs administrateurs), bloc-notes, journal de mutes |
 | 1.2.0 | novembre 2026 | Accueil à modules, mot de passe personnel, pseudonymes uniques, liste des profils |
