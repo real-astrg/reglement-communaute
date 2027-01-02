@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17243a">
   <title>Règlement · Brain Not Found</title>
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
         </div>
         <div class="panel note-panel">
           <div class="note-icon">i</div>
-          <div><strong>Comment participer ?</strong><p>Connectez-vous avec votre pseudonyme pour commenter et voter. Pas encore de compte ? Faites une demande depuis « Espace membre ».</p></div>
+          <div><strong>Comment participer ?</strong><p>Connectez-vous avec votre pseudonyme pour commenter et voter. À la première connexion, le code membre est demandé.</p></div>
         </div>
         <div class="panel">
           <h2>Document</h2>
@@ -42,6 +42,7 @@
         <div id="articles" class="articles"><div class="loading">Chargement du règlement…</div></div>
         <section id="polls-section" class="panel polls-panel">
           <div class="section-heading"><div><div class="eyebrow dark-eyebrow">PARTICIPATION</div><h2>Votes de la communauté</h2></div><span class="lock-label">Création réservée aux admins</span></div>
+          <div id="poll-filters" class="poll-filters"></div>
           <div id="polls"><p class="muted">Chargement des votes…</p></div>
           <p id="admin-poll-link" class="muted hidden">Pour créer ou modifier un sondage, utilisez l'onglet « Sondages » du <a href="admin.html">panel d'administration</a>.</p>
         </section>
@@ -49,7 +50,7 @@
     </div>
   </main>
 
-  <script src="common.js?v=11"></script>
-  <script src="reglement.js?v=9"></script>
+  <script src="common.js?v=7"></script>
+  <script src="reglement.js?v=10"></script>
 </body>
 </html>
